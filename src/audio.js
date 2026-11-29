@@ -55,6 +55,12 @@ export const sfx = {
   hurt: () => beep({ f: 160, f2: 60, t: 0.28, type: 'sawtooth', v: 1 }),
   can: () => { beep({ f: 880, t: 0.08 }); beep({ f: 1320, t: 0.14, delay: 0.08 }); },
   mask: () => { [660, 880, 1100, 1480].forEach((f, i) => beep({ f, t: 0.12, type: 'triangle', delay: i * 0.07 })); },
+  laser: () => { beep({ f: 1500, f2: 260, t: 0.18, type: 'sawtooth', v: 0.7 }); noise(0.08, 0.3); },
+  surge: () => beep({ f: 300, f2: 900, t: 0.1, type: 'triangle', v: 0.6 }),
+  rayUnlock: () => {
+    [330, 440, 554, 660, 880, 1100].forEach((f, i) => beep({ f, t: 0.16, type: 'square', delay: i * 0.09 }));
+    beep({ f: 120, f2: 900, t: 0.6, type: 'sawtooth', v: 1, delay: 0.1 });
+  },
   bomb: () => {
     noise(0.7, 1.4);
     beep({ f: 900, f2: 40, t: 0.7, type: 'sawtooth', v: 1.2 });

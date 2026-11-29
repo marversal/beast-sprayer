@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import FRAMES from './raygunFrames.json';
 
 const base = import.meta.env.BASE_URL || './';
 export const url = (p) => base + p;
@@ -61,6 +62,12 @@ export async function loadAssets() {
   const bombSprite = (mBomb && mBomb.sprite) || CONFIG.smartBomb.sprite;
   if (bombSprite) reg('col:smart_bomb', bombSprite);
   for (const t of CONFIG.spray.tiers) reg('spray:' + t.id, t.sprite);
+  for (const t of CONFIG.rayGun.tiers) reg('spray:' + t.id, t.sprite);
+  for (const [name, f] of Object.entries(FRAMES)) {
+    if (name.startsWith('laser')) continue;
+    reg('rg:' + name, CONFIG.rayGun.spriteDir + name + '.png');
+    if (f.ax !== undefined) reg('rg:' + name + '_left', CONFIG.rayGun.spriteDir + name + '_left.png');
+  }
   await Promise.all(jobs);
 
   for (const k of Object.keys(CONFIG.enemies)) {
@@ -69,6 +76,7 @@ export async function loadAssets() {
     A.tint['enemy:' + k + ':white'] = makeTint(im, '#ffffff');
     A.tint['enemy:' + k + ':red'] = makeTint(im, '#ff2a2a');
   }
-  for (const t of CONFIG.spray.tiers) A.sprayTip[t.id] = tipY(A.img['spray:' + t.id]);
+  for (const t of [...CONFIG.spray.tiers, ...CONFIG.rayGun.tiers]) A.sprayTip[t.id] = tipY(A.img['spray:' + t.id]);
+  A.frames = FRAMES;
   return A;
 }

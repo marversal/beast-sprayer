@@ -57,6 +57,30 @@ export const CONFIG = {
     vaporizeSeconds: 0.45,
   },
 
+  // RAY GUN upgrade. Waves 1..startWave-1 use the spray can; from startWave on (until REPLAY / restart)
+  // the player switches to the gold ray gun: Run -> Surge (windup) -> Shoot poses and green laser beams.
+  // The beams are bolts like the spray (they fly along the facing direction up to `range`) but they pierce
+  // EVERY enemy along the way (pierce: 99) and hit harder.
+  rayGun: {
+    enabled: true,
+    startWave: queryInt('rayGunStartWave') ?? 18,   // debug: ?rayGunStartWave=N  (or ?startWave=18)
+    spriteDir: 'assets/sprites/raygun/',
+    scale: 0.86,             // frames are ~290 px tall -> drawn ~250 px (same height as the spray-can player)
+    windup: 0.10,            // seconds in the SURGE pose (gun glow) between pressing [1] and the beam firing
+    shootPoseSeconds: 0.22,  // seconds the SHOOT pose is held after firing
+    runFrameSeconds: 0.14,   // run cycle alternates the two run poses every N seconds while moving
+    tiers: [
+      // range = max travel (px), damage per hit, cooldown (s, after the shot), pierce = enemies one beam can hit
+      { id: 'ray_short',  sprite: 'assets/sprites/raygun/laser_short.png',  range: 420,  damage: 3, cooldown: 0.30, speed: 2600, pierce: 99, hitRadius: 36 },
+      { id: 'ray_medium', sprite: 'assets/sprites/raygun/laser_medium.png', range: 720,  damage: 4, cooldown: 0.34, speed: 2800, pierce: 99, hitRadius: 40 },
+      { id: 'ray_long',   sprite: 'assets/sprites/raygun/laser_long.png',   range: 1150, damage: 5, cooldown: 0.40, speed: 3000, pierce: 99, hitRadius: 44 },
+    ],
+    autoAim: true,
+    maxAimAngleDeg: 40,
+    bannerSeconds: 3.2,      // "RAY GUN UNLOCKED!" banner at the start of startWave
+    instruction: 'PRESS [1] TO FIRE RAY GUN.',
+  },
+
   // Points are exactly as specified: HEROS 5, FENTS 10, BOTS 20, COPS 50, DOGS 10, DRONES 10.
   enemies: {
     heros:  { label: 'HEROS',  points: 5,  hp: 1, speed: 120, damage: 8,  scale: 0.85, flying: false, minWave: 1, weight: 5 },

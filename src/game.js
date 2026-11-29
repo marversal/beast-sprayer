@@ -36,7 +36,9 @@ export class Game {
     this.contactClock = 1e9;
     this.lives = P.lives;
     this.health = P.maxHealth;
-    this.player = { x: W / 2, face: 1, vx: 0, invuln: 0, cooldown: 0, recoil: 0, walk: 0 };
+    this.player = { x: W / 2, face: 1, vx: 0, invuln: 0, cooldown: 0, recoil: 0, walk: 0, windup: 0, shootPose: 0 };
+    this.weapon = 'spray'; // 'spray' (spray can) until CONFIG.rayGun.startWave, then 'ray'
+    this.rayBanner = 0;
     this.enemies = [];
     this.sprays = [];
     this.particles = [];
@@ -99,15 +101,70 @@ export class Game {
     p.cooldown = Math.max(0, p.cooldown - dt);
     p.recoil = Math.max(0, p.recoil - dt * 6);
     this.aura = Math.max(0, this.aura - dt);
-    if (this.input.spray && p.cooldown <= 0) this.fireSpray();
+    p.shootPose = Math.max(0, p.shootPose - dt);
+    if (this.weapon === 'ray') {
+      const R = CONFIG.rayGun;
+      if (p.windup > 0) {
+        p.windup -= dt;
+        if (p.windup <= 0) { p.windup = 0; this.fireSpray(); }
+      } else if (this.input.spray && p.cooldown <= 0) {
+        if (R.windup > 0) { p.windup = R.windup; sfx.surge(); } else this.fireSpray();
+      }
+    } else if (this.input.spray && p.cooldown <= 0) {
+      this.fireSpray();
+    }
+  }
+
+  /** ray-gun frame data + image for a pose (run | surge | shoot | still), in the facing direction */
+  rayFrame(pose) {
+    const key = { run: 'f1_run', run2: 'f2_surge', surge: 'f2_surge', shoot: 'f3_shoot', still: 'still' }[pose];
+    const name = `${this.char.key}_${key}`;
+    const f = this.A.frames[name];
+    const left = this.player.face < 0;
+    return { f, img: this.A.img['rg:' + name + (left ? '_left' : '')], ax: left ? f.ax_left : f.ax, mx: left ? f.mx_left : f.mx };
+  }
+
+  rayPose() {
+    const p = this.player;
+    if (p.windup > 0) return 'surge';
+    if (p.shootPose > 0) return 'shoot';
+    if (p.vx) return Math.floor(this.time / CONFIG.rayGun.runFrameSeconds) % 2 ? 'run2' : 'run';
+    return 'still';
+  }
+
+  unlockRayGun() {
+    const R = CONFIG.rayGun;
+    this.weapon = 'ray';
+    this.rayBanner = R.bannerSeconds;
+    const P = CONFIG.player;
+    const x = this.player.x;
+    const y = P.groundY - 120;
+    this.flash = { color: '#ffd23a', a: 0.7 };
+    this.shake = 0.45;
+    this.aura = 2.4;
+    this.rings.push({ x, y, r: 10, max: 420, a: 1, color: '#fff3a0' });
+    this.rings.push({ x, y, r: 0, max: 700, a: 1, color: '#ffd23a', delay: 0.1 });
+    this.rings.push({ x, y, r: 0, max: 1000, a: 1, color: '#7cff2b', delay: 0.2 });
+    this.burst(x, y, 80, GOLDS, 700, 1.1, 12, 0);
+    this.burst(x, y, 40, GREENS, 520, 0.9, 10, -60);
+    this.player.cooldown = 0;
+    sfx.rayUnlock();
   }
 
   muzzle() {
     const p = this.player;
+    const bob = this.bobOffset();
+    if (this.weapon === 'ray') {
+      const { f } = this.rayFrame('shoot');
+      const rs = CONFIG.rayGun.scale;
+      return {
+        x: p.x + p.face * (f.mx - f.ax) * rs - p.face * p.recoil * 4,
+        y: CONFIG.player.groundY - (f.fy - f.my) * rs + bob,
+      };
+    }
     const img = this.A.img['player:' + this.char.key];
     const s = CONFIG.player.scale;
     const [mx, my] = this.char.muzzle;
-    const bob = this.bobOffset();
     return {
       x: p.x + p.face * (mx - img.width / 2) * s - p.face * p.recoil * 6,
       y: CONFIG.player.groundY - (img.height - my) * s + bob,
@@ -127,7 +184,8 @@ export class Game {
   }
 
   fireSpray() {
-    const S = CONFIG.spray;
+    const ray = this.weapon === 'ray';
+    const S = ray ? CONFIG.rayGun : CONFIG.spray;
     const p = this.player;
     const m = this.muzzle();
     let target = null;
@@ -155,9 +213,15 @@ export class Game {
     p.recoil = 1;
     this.sprays.push({
       tier, T, ox: m.x, oy: m.y, face: p.face, ang: angle, travel: 0, alpha: 1,
-      state: 'fly', pierce: T.pierce, hit: new Set(),
+      state: 'fly', pierce: T.pierce, hit: new Set(), ray,
     });
-    sfx.spray();
+    if (ray) {
+      p.shootPose = CONFIG.rayGun.shootPoseSeconds;
+      this.burst(m.x, m.y, 10, ['#e4ff7a', '#b6ff2a', '#ffffff'], 260, 0.35, 8, 0);
+      sfx.laser();
+    } else {
+      sfx.spray();
+    }
   }
 
   /** true when `wave` falls in the eased (gentler) part of the difficulty ramp */
@@ -198,6 +262,7 @@ export class Game {
       if (this.waveDelay <= 0) {
         this.wave += 1;
         this.waveClock = 0;
+        if (this.weapon !== 'ray' && CONFIG.rayGun.enabled && this.wave >= CONFIG.rayGun.startWave) this.unlockRayGun();
         this.bombThisWave = false;
         this.toSpawn = this.enemiesForWave(this.wave);
         if (this.isEased(this.wave)) this.health = Math.min(CONFIG.player.maxHealth, this.health + Wv.ease.healOnWaveStart);
@@ -208,6 +273,7 @@ export class Game {
       }
     }
     if (this.banner > 0) this.banner -= dt;
+    if (this.rayBanner > 0) this.rayBanner -= dt;
     if (this.toSpawn > 0) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.enemies.filter((e) => e.state === 'alive').length < this.maxAliveForWave(this.wave)) {
@@ -612,6 +678,7 @@ export class Game {
       g.globalAlpha = 1;
     }
     if (this.mode === 'playing' && this.banner > 0) this.drawBanner(g);
+    if (this.mode === 'playing' && this.rayBanner > 0) this.drawRayBanner(g);
     if (this.mode === 'paused') this.drawPaused(g);
   }
 
@@ -622,7 +689,50 @@ export class Game {
     g.fill();
   }
 
+  drawPlayerRay(g) {
+    const p = this.player;
+    const P = CONFIG.player;
+    const rs = CONFIG.rayGun.scale;
+    const pose = this.rayPose();
+    const { f, img, ax } = this.rayFrame(pose);
+    const w = img.width * rs;
+    if (p.invuln > 0 && Math.floor(this.time * 18) % 2 === 0 && this.mode === 'playing') return;
+    this.shadow(g, p.x, P.groundY, w * 0.7);
+    if (this.aura > 0) {
+      const a = Math.min(1, this.aura);
+      const grd = g.createRadialGradient(p.x, P.groundY - 120, 20, p.x, P.groundY - 120, 190);
+      grd.addColorStop(0, `rgba(255,214,60,${0.5 * a})`);
+      grd.addColorStop(1, 'rgba(255,214,60,0)');
+      g.fillStyle = grd;
+      g.fillRect(p.x - 200, P.groundY - 320, 400, 400);
+    }
+    g.save();
+    g.imageSmoothingEnabled = false;
+    const bob = this.bobOffset();
+    g.translate(p.x - p.face * p.recoil * 4, P.groundY + bob);
+    g.drawImage(img, -ax * rs, -f.fy * rs, w, img.height * rs);
+    g.restore();
+    if (p.windup > 0) this.drawSurgeGlow(g, 1 - p.windup / CONFIG.rayGun.windup);
+  }
+
+  /** gold glow growing at the muzzle during the surge windup */
+  drawSurgeGlow(g, t) {
+    const p = this.player;
+    const rs = CONFIG.rayGun.scale;
+    const { f } = this.rayFrame('surge');
+    const mx = p.x + p.face * (f.mx - f.ax) * rs;
+    const my = CONFIG.player.groundY - (f.fy - f.my) * rs + this.bobOffset();
+    const r = 26 + t * 54;
+    const grd = g.createRadialGradient(mx, my, 2, mx, my, r);
+    grd.addColorStop(0, 'rgba(255,255,220,0.95)');
+    grd.addColorStop(0.4, 'rgba(255,214,60,0.7)');
+    grd.addColorStop(1, 'rgba(255,214,60,0)');
+    g.fillStyle = grd;
+    g.fillRect(mx - r, my - r, r * 2, r * 2);
+  }
+
   drawPlayer(g) {
+    if (this.weapon === 'ray') { this.drawPlayerRay(g); return; }
     const p = this.player;
     const P = CONFIG.player;
     const img = this.A.img['player:' + this.char.key];
@@ -815,6 +925,47 @@ export class Game {
     g.strokeText(`WAVE ${this.wave}`, W / 2, y);
     g.fillStyle = '#ff2fd6';
     g.fillText(`WAVE ${this.wave}`, W / 2, y);
+    g.restore();
+  }
+
+  drawRayBanner(g) {
+    const R = CONFIG.rayGun;
+    const el = R.bannerSeconds - this.rayBanner;
+    const a = clamp(Math.min(el * 4, this.rayBanner * 2.5), 0, 1);
+    const pulse = 1 + Math.sin(this.time * 14) * 0.03;
+    const y = 470;
+    g.save();
+    g.globalAlpha = a;
+    g.textAlign = 'center';
+    g.translate(W / 2, y);
+    g.scale(pulse, pulse);
+    g.font = '400 76px "Permanent Marker", cursive';
+    g.lineWidth = 14;
+    g.lineJoin = 'round';
+    g.strokeStyle = '#2a0050';
+    g.strokeText('RAY GUN UNLOCKED!', 0, 0);
+    g.fillStyle = Math.floor(this.time * 8) % 2 ? '#ffe14a' : '#ffb21a';
+    g.fillText('RAY GUN UNLOCKED!', 0, 0);
+    g.font = '700 34px "Chakra Petch", sans-serif';
+    g.lineWidth = 7;
+    g.strokeStyle = '#08001a';
+    g.strokeText('HOLD [1] TO FIRE - LASERS PIERCE EVERYTHING', 0, 52);
+    g.fillStyle = '#b6ff2a';
+    g.fillText('HOLD [1] TO FIRE - LASERS PIERCE EVERYTHING', 0, 52);
+    g.restore();
+    // gold gun: Point -> Surge -> Shoot, facing in from both sides
+    const key = el < 0.6 ? 'gun_point' : el < 1.2 ? 'gun_surge' : 'gun_shoot';
+    const img = this.A.img['rg:' + key];
+    const sc = key === 'gun_shoot' ? 0.5 : 0.7;
+    g.save();
+    g.globalAlpha = a;
+    g.imageSmoothingEnabled = false;
+    const iw = img.width * sc;
+    const ih = img.height * sc;
+    g.drawImage(img, W / 2 - 520 - iw / 2, y - 40 - ih / 2, iw, ih);
+    g.translate(W / 2 + 520, y - 40);
+    g.scale(-1, 1);
+    g.drawImage(img, -iw / 2, -ih / 2, iw, ih);
     g.restore();
   }
 

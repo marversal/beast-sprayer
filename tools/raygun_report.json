@@ -1,0 +1,440 @@
+{
+ "bear_f1_run": {
+  "source_bounds": [
+   28,
+   26,
+   325,
+   317
+  ],
+  "size": [
+   297,
+   291
+  ],
+  "ax": 139.5,
+  "fy": 287,
+  "mx": 292.0,
+  "my": 125.5,
+  "eye_boxes": [
+   [
+    121,
+    44,
+    162,
+    87
+   ],
+   [
+    171,
+    46,
+    198,
+    82
+   ]
+  ],
+  "ax_left": 157.5,
+  "mx_left": 5.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.548
+  }
+ },
+ "bear_f2_surge": {
+  "source_bounds": [
+   361,
+   30,
+   651,
+   317
+  ],
+  "size": [
+   290,
+   287
+  ],
+  "ax": 127.5,
+  "fy": 283,
+  "mx": 284.0,
+  "my": 125.0,
+  "eye_boxes": [
+   [
+    114,
+    45,
+    152,
+    82
+   ],
+   [
+    162,
+    46,
+    187,
+    81
+   ]
+  ],
+  "ax_left": 162.5,
+  "mx_left": 6.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.518
+  }
+ },
+ "bear_f3_shoot": {
+  "source_bounds": [
+   679,
+   26,
+   957,
+   309
+  ],
+  "size": [
+   278,
+   283
+  ],
+  "ax": 98.5,
+  "fy": 279,
+  "mx": 244.0,
+  "my": 129.0,
+  "eye_boxes": [
+   [
+    80,
+    45,
+    118,
+    95
+   ],
+   [
+    129,
+    45,
+    157,
+    81
+   ]
+  ],
+  "ax_left": 179.5,
+  "mx_left": 34.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.486
+  }
+ },
+ "bear_still": {
+  "source_bounds": [
+   328,
+   681,
+   550,
+   985
+  ],
+  "size": [
+   222,
+   304
+  ],
+  "ax": 91.0,
+  "fy": 300,
+  "mx": 208.0,
+  "my": 78.4,
+  "eye_boxes": [
+   [
+    68,
+    48,
+    106,
+    84
+   ],
+   [
+    118,
+    47,
+    149,
+    84
+   ]
+  ],
+  "ax_left": 131.0,
+  "mx_left": 14.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.395
+  }
+ },
+ "white_horned_f1_run": {
+  "source_bounds": [
+   29,
+   343,
+   330,
+   644
+  ],
+  "size": [
+   301,
+   301
+  ],
+  "ax": 141.0,
+  "fy": 297,
+  "mx": 295.0,
+  "my": 130.2,
+  "ax_left": 160.0,
+  "mx_left": 6.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.508
+  }
+ },
+ "white_horned_f2_surge": {
+  "source_bounds": [
+   361,
+   351,
+   667,
+   645
+  ],
+  "size": [
+   306,
+   294
+  ],
+  "ax": 136.5,
+  "fy": 290,
+  "mx": 301.0,
+  "my": 129.4,
+  "ax_left": 169.5,
+  "mx_left": 5.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.51
+  }
+ },
+ "white_horned_f3_shoot": {
+  "source_bounds": [
+   688,
+   349,
+   978,
+   640
+  ],
+  "size": [
+   290,
+   291
+  ],
+  "ax": 108.5,
+  "fy": 287,
+  "mx": 256.0,
+  "my": 123.0,
+  "ax_left": 181.5,
+  "mx_left": 34.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.498
+  }
+ },
+ "white_horned_still": {
+  "source_bounds": [
+   607,
+   682,
+   818,
+   988
+  ],
+  "size": [
+   211,
+   306
+  ],
+  "ax": 89.0,
+  "fy": 303,
+  "mx": 200.0,
+  "my": 78.0,
+  "ax_left": 122.0,
+  "mx_left": 11.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.391
+  }
+ },
+ "gun_point": {
+  "source_bounds": [
+   1166,
+   12,
+   1345,
+   168
+  ],
+  "size": [
+   179,
+   156
+  ],
+  "mx": 169.0,
+  "my": 49.5,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.4
+  }
+ },
+ "gun_shoot": {
+  "source_bounds": [
+   1168,
+   301,
+   1520,
+   465
+  ],
+  "size": [
+   352,
+   164
+  ],
+  "mx": 330.0,
+  "my": 69.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.442
+  }
+ },
+ "gun_surge": {
+  "source_bounds": [
+   1168,
+   156,
+   1392,
+   316
+  ],
+  "size": [
+   224,
+   160
+  ],
+  "mx": 218.0,
+  "my": 65.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.437
+  }
+ },
+ "laser_long": {
+  "source_bounds": [
+   1156,
+   573,
+   1514,
+   656
+  ],
+  "size": [
+   358,
+   83
+  ],
+  "ox": 0.0,
+  "oy": 42.3,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.393
+  }
+ },
+ "laser_medium": {
+  "source_bounds": [
+   1155,
+   533,
+   1394,
+   590
+  ],
+  "size": [
+   239,
+   57
+  ],
+  "ox": 0.0,
+  "oy": 29.1,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.392
+  }
+ },
+ "laser_short": {
+  "source_bounds": [
+   1153,
+   481,
+   1342,
+   538
+  ],
+  "size": [
+   189,
+   57
+  ],
+  "ox": 0.0,
+  "oy": 26.9,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.432
+  }
+ }
+}

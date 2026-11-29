@@ -45,7 +45,7 @@ Or import manually at <https://vercel.com/new/import?s=https://github.com/marver
 | Select Beast (menu) | `LEFT` / `RIGHT`, or click / tap a frame |
 | Start | `ENTER` / `SPACE`, or click **PRESS START** |
 | Move | `LEFT` / `RIGHT` arrows (`A` / `D` also work) |
-| Spray | `[1]` (hold to keep spraying; `Numpad1` / `SPACE` also work) |
+| Spray / fire | `[1]` (hold to keep spraying / firing the ray gun from wave 18; `Numpad1` / `SPACE` also work) |
 | Replay (restart current session) | HUD **REPLAY** button, or `R` |
 | Pause | `P` / `ESC` (auto-pauses when the tab loses focus) |
 | Sound on/off | `M` (tiny WebAudio beeps, on by default) |
@@ -54,6 +54,7 @@ Or import manually at <https://vercel.com/new/import?s=https://github.com/marver
 ## How it plays
 
 - Enemies walk in from both sides along the alley pavement; drones fly in at varied heights. Anything that reaches you hurts: health is a 10-segment bar; at 0 you lose a life (you get a short invulnerability and nearby enemies are vaporised). Lose all 3 lives -> **GAME OVER** with RESTART / CHANGE BEAST.
+- **Ray gun upgrade (wave 18+)**: waves 1-17 use the spray can. When wave 18 starts a "RAY GUN UNLOCKED!" banner + gold flash/shockwave plays and the player switches to the gold ray gun for the rest of the session (REPLAY / restart goes back to the spray can at wave 1; the menu keeps the can art). Pressing `[1]` plays the Surge pose (0.10 s windup with a gold muzzle glow), then the Shoot pose and a green laser beam flies along the facing direction. The beam length variant is chosen by target distance like the spray tiers: short (<= ~360 px, damage 3), medium (<= ~610 px, damage 4), long (farther, range 1150, damage 5). **Beams pierce every enemy along their path** (spray: max 1-3) and hit harder, so the ray gun is a clear upgrade. Run / Surge poses alternate while moving, the Still pose is the idle. The HUD hint changes to `PRESS [1] TO FIRE RAY GUN.`.
 - **Spray tiers (automatic by distance)**: the can auto-aims at the nearest enemy in front of you (it tilts up toward drones). Close targets get the **short** spray (fast, weak), mid-range the **medium**, far targets the **long** spray (slow cooldown, strongest, pierces up to 3 enemies). All three supplied spray sprites are used.
 - Hits flash green; kills trigger a pixel dissolve + green vaporisation particles.
 - **Golden collectibles** appear on the pavement every ~7-12 s (and sometimes drop from kills): walk over them. Gold can = 100, gold mask = 50 (plus a gold shockwave/flash/aura special effect). They vanish on pickup and the HUD `GOLD:` counter updates.
@@ -102,6 +103,14 @@ Test without playing 13 waves, via URL query parameters:
 
 **Assumption to confirm:** "after wave 13" was interpreted as **wave 13 and up** (`smartBombStartWave = 13`). If it should start from wave 14, set `startWave: 14`.
 
+### Ray gun settings and debug hook
+
+`CONFIG.rayGun` in `src/config.js`: `startWave` (18), `windup` (0.10 s), `shootPoseSeconds`, `runFrameSeconds`, `scale`, `tiers` (per beam: `range`, `damage`, `cooldown`, `speed`, `pierce` = 99 for "all enemies", `hitRadius`), `autoAim` / `maxAimAngleDeg`, `bannerSeconds`, `instruction` (HUD text), `enabled`. The spray can stays in `CONFIG.spray`. Debug: `?startWave=18` (starts at wave 18, the banner plays at its start), `?rayGunStartWave=N` (switch to the ray gun at wave N; e.g. `?rayGunStartWave=2`), both can be combined, e.g. `?startWave=17` to see the natural 17 -> 18 switch. Sprites, anchors, left-facing and flip decisions are documented in `ASSET_MANIFEST.md` section 6.
+
+**Open questions (please confirm):**
+- **Beast ID:** the new sheet captions the bear as **#5167**, the confirmed in-game ID is **#5761** (the sheet's own HUD sample shows #5761), so #5167 is treated as a typo. #5761 / #541 are kept and stay configurable in `manifest.json`.
+- **"RAY GUN Collectable":** the sheet labels the gun as a collectable. It is implemented as an automatic wave-18 weapon upgrade (the player always has it from wave 18; there is no pickup that gates it). A possible follow-up is a gun pickup that upgrades the beam tier - tell me if that is wanted.
+
 ## Beast IDs (resolved)
 
 Confirmed by the user: **bear = #5761**, **white-horned = #541** (as shown on the splash/HUD examples). The "#5167" on the reference sheet caption and the earlier "#0960" were dismissed. IDs live in `assets/manifest.json` (editable without a rebuild). The enemy order HEROS, FENTS, BOTS, COPS, DOGS, DRONES was also confirmed. See `ASSET_MANIFEST.md`.
@@ -119,10 +128,10 @@ Confirmed by the user: **bear = #5761**, **white-horned = #541** (as shown on th
 ```
 index.html, vite.config.js, package.json
 src/            main.js (UI/input/HUD), game.js (engine), config.js, assets.js, audio.js, style.css
-public/assets/  sprites/ backgrounds/ ui/ manifest.json   (extracted game art)
+public/assets/  sprites/ (incl. raygun/) backgrounds/ ui/ manifest.json   (extracted game art)
 dist/           built static game
-source_assets/  the 8 supplied PNGs (renamed copies) + smart_bomb_source.png
-tools/          extract_assets.py, extract_smart_bomb.py, make_splashes.py, make_manifest_md.py, browser test scripts (playwright)
+source_assets/  the 8 supplied PNGs (renamed copies) + smart_bomb_source.png + the two ray-gun sheets
+tools/          extract_assets.py, extract_smart_bomb.py, extract_raygun.py (+ make_raygun_contact_sheet.py, make_raygun_manifest_md.py), make_splashes.py, make_manifest_md.py, browser test scripts (playwright)
 ASSET_MANIFEST.md
 ```
 

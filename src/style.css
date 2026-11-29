@@ -39,6 +39,7 @@ img { image-rendering: pixelated; }
 .in.row { align-items: center; justify-content: center; font-weight: 700; font-size: 34px; letter-spacing: 0.5px; white-space: nowrap; text-transform: uppercase; }
 .in.row.big { font-size: 42px; }
 .in.row.small { font-size: 27px; }
+.in.row.small.tight { font-size: 24px; letter-spacing: 0; }
 .wht { color: #fff; }
 .lbl { color: var(--yellow); }
 .val { color: #ffee00; }

@@ -89,6 +89,11 @@ async function boot() {
     setText('wave', $('hud-wave'), pad(game.wave));
     setText('can', $('hud-can'), pad(game.gold.gold_can));
     setText('mask', $('hud-mask'), pad(game.gold.gold_mask));
+    if (cache.weapon !== game.weapon) {
+      cache.weapon = game.weapon;
+      $('hud-fire-txt').parentElement.classList.toggle('tight', game.weapon === 'ray');
+      $('hud-fire-txt').textContent = game.weapon === 'ray' ? CONFIG.rayGun.instruction.replace('PRESS [1] ', '') : 'TO SPRAY.';
+    }
     setText('bomb', $('hud-bomb'), pad(game.smartBombs));
     const pending = game.pickups.some((pk) => pk.kind === 'smart_bomb');
     if (cache.bombPending !== pending) { cache.bombPending = pending; $('hud-bomb-wrap').classList.toggle('bomb-ready', pending); }
