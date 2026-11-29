@@ -39,6 +39,7 @@ export class Game {
     this.player = { x: W / 2, face: 1, vx: 0, invuln: 0, cooldown: 0, recoil: 0, walk: 0, windup: 0, shootPose: 0 };
     this.weapon = 'spray'; // 'spray' (spray can) until CONFIG.rayGun.startWave, then 'ray'
     this.rayBanner = 0;
+    this.rayPickupDelay = 0;
     this.enemies = [];
     this.sprays = [];
     this.particles = [];
@@ -87,6 +88,7 @@ export class Game {
     this.updateSprays(dt);
     this.updatePickups(dt);
     this.updateSmartBomb(dt);
+    this.updateRayGunPickup(dt);
     this.updateEffects(dt);
   }
 
@@ -130,6 +132,35 @@ export class Game {
     if (p.shootPose > 0) return 'shoot';
     if (p.vx) return Math.floor(this.time / CONFIG.rayGun.runFrameSeconds) % 2 ? 'run2' : 'run';
     return 'still';
+  }
+
+  rayPickupActive() { return this.pickups.some((pk) => pk.kind === 'ray_gun'); }
+
+  /** from wave `startWave` on: keep one ray gun collectable on screen until the player has the ray gun */
+  updateRayGunPickup(dt) {
+    const R = CONFIG.rayGun;
+    if (!R.enabled || this.weapon === 'ray' || this.wave < R.startWave) return;
+    if (this.rayPickupActive()) { this.rayPickupDelay = R.pickup.respawnDelay; return; }
+    this.rayPickupDelay -= dt;
+    if (this.rayPickupDelay <= 0) this.spawnRayGunPickup();
+  }
+
+  /** public (debug / tests): drop the ray gun collectable near the player (or at x) */
+  spawnRayGunPickup(x = null) {
+    const R = CONFIG.rayGun.pickup;
+    const P = CONFIG.player;
+    const px = this.player.x;
+    if (x === null) {
+      const off = rand(...R.spawnOffset);
+      // the side with more room, so it never lands off-screen / outside the walkable pavement
+      const side = px - P.minX > P.maxX - px ? -1 : 1;
+      x = clamp(px + side * off, P.minX + 40, P.maxX - 40);
+    }
+    this.pickups = this.pickups.filter((pk) => pk.kind !== 'ray_gun');
+    const pk = { kind: 'ray_gun', x: clamp(x, 120, W - 120), t: 0, life: Infinity };
+    this.pickups.push(pk);
+    sfx.wave();
+    return pk;
   }
 
   unlockRayGun() {
@@ -224,17 +255,23 @@ export class Game {
     }
   }
 
-  /** true when `wave` falls in the eased (gentler) part of the difficulty ramp */
-  isEased(wave) {
+  /** the eased ramp segment `wave` falls into (or null) */
+  easeSegment(wave) {
     const E = CONFIG.waves.ease;
-    return !!E && E.enabled && wave >= E.fromWave && wave <= E.toWave;
+    if (!E || !E.enabled) return null;
+    return E.segments.find((sg) => wave >= sg.fromWave && wave <= sg.toWave) || null;
   }
+
+  isEased(wave) { return !!this.easeSegment(wave); }
 
   /** base + per-wave increments, using the eased increment for eased waves (wave 1 = base) */
   rampValue(base, key, easedKey, wave) {
     const Wv = CONFIG.waves;
     let v = base;
-    for (let k = 2; k <= wave; k++) v += this.isEased(k) ? Wv.ease[easedKey] : Wv[key];
+    for (let k = 2; k <= wave; k++) {
+      const sg = this.easeSegment(k);
+      v += sg ? sg[easedKey] : Wv[key];
+    }
     return v;
   }
 
@@ -252,7 +289,8 @@ export class Game {
   }
 
   maxAliveForWave(wave) {
-    return this.isEased(wave) ? CONFIG.waves.ease.maxAlive : CONFIG.waves.maxAlive;
+    const sg = this.easeSegment(wave);
+    return sg ? sg.maxAlive : CONFIG.waves.maxAlive;
   }
 
   updateWaves(dt) {
@@ -262,10 +300,10 @@ export class Game {
       if (this.waveDelay <= 0) {
         this.wave += 1;
         this.waveClock = 0;
-        if (this.weapon !== 'ray' && CONFIG.rayGun.enabled && this.wave >= CONFIG.rayGun.startWave) this.unlockRayGun();
         this.bombThisWave = false;
         this.toSpawn = this.enemiesForWave(this.wave);
-        if (this.isEased(this.wave)) this.health = Math.min(CONFIG.player.maxHealth, this.health + Wv.ease.healOnWaveStart);
+        const sg = this.easeSegment(this.wave);
+        if (sg) this.health = Math.min(CONFIG.player.maxHealth, this.health + sg.healOnWaveStart);
         this.spawnTimer = 0.4;
         this.waveDelay = Wv.betweenWaves;
         this.banner = 2.0;
@@ -477,7 +515,7 @@ export class Game {
     for (const pk of this.pickups) {
       pk.t += dt;
       pk.life -= dt;
-      const radius = pk.kind === 'smart_bomb' ? CONFIG.smartBomb.pickupRadius : C.pickupRadius;
+      const radius = pk.kind === 'smart_bomb' ? CONFIG.smartBomb.pickupRadius : pk.kind === 'ray_gun' ? CONFIG.rayGun.pickup.pickupRadius : C.pickupRadius;
       if (pk.life > 0 && Math.abs(pk.x - p.x) < radius) {
         pk.life = -1;
         this.collect(pk);
@@ -488,6 +526,7 @@ export class Game {
 
   collect(pk) {
     if (pk.kind === 'smart_bomb') { this.detonateSmartBomb(pk); return; }
+    if (pk.kind === 'ray_gun') { this.pickups = this.pickups.filter((q) => q !== pk); this.unlockRayGun(); return; }
     const def = CONFIG.collectibles[pk.kind];
     const y = CONFIG.player.groundY - 90;
     this.score += def.points;
@@ -660,7 +699,7 @@ export class Game {
     if (this.mode !== 'menu') {
       const items = [];
       for (const e of this.enemies) items.push({ y: e.y + (e.def.flying ? 400 : 0), draw: () => this.drawEnemy(g, e) });
-      for (const pk of this.pickups) items.push({ y: CONFIG.player.groundY + (pk.kind === 'smart_bomb' ? 40 : -5), draw: () => this.drawPickup(g, pk) });
+      for (const pk of this.pickups) items.push({ y: CONFIG.player.groundY + (pk.kind === 'smart_bomb' || pk.kind === 'ray_gun' ? 40 : -5), draw: () => this.drawPickup(g, pk) });
       items.push({ y: CONFIG.player.groundY, draw: () => this.drawPlayer(g) });
       items.sort((a, b) => a.y - b.y);
       for (const it of items) it.draw();
@@ -824,31 +863,34 @@ export class Game {
   drawPickup(g, pk) {
     const A = this.A;
     const isBomb = pk.kind === 'smart_bomb';
-    const def = isBomb ? CONFIG.smartBomb : CONFIG.collectibles[pk.kind];
-    const img = A.img['col:' + pk.kind];
-    const w = img.width * def.scale;
-    const h = img.height * def.scale;
+    const isRay = pk.kind === 'ray_gun';
+    const def = isBomb ? CONFIG.smartBomb : isRay ? CONFIG.rayGun.pickup : CONFIG.collectibles[pk.kind];
+    const img = A.img[isRay ? 'rg:gun_point' : 'col:' + pk.kind];
+    const w = img.width * def.scale * (isRay ? 1 + Math.sin(pk.t * 6) * 0.04 : 1);
+    const h = img.height * def.scale * (isRay ? 1 + Math.sin(pk.t * 6) * 0.04 : 1);
     const bob = Math.sin(pk.t * 4) * 9;
     const y = CONFIG.player.groundY - 70 + bob;
     const warn = isBomb ? CONFIG.smartBomb.blinkSeconds : 2;
     if (pk.life < warn && Math.floor(pk.life * (isBomb ? 10 : 8)) % 2 === 0) return;
     this.shadow(g, pk.x, CONFIG.player.groundY, w * 0.9);
-    const glow = g.createRadialGradient(pk.x, y - h / 2, 5, pk.x, y - h / 2, 90);
+    const gr = isRay ? 130 + Math.sin(pk.t * 6) * 18 : 90;
+    const glow = g.createRadialGradient(pk.x, y - h / 2, 5, pk.x, y - h / 2, gr);
     glow.addColorStop(0, isBomb ? 'rgba(255,90,40,0.6)' : 'rgba(255,214,60,0.55)');
     glow.addColorStop(1, isBomb ? 'rgba(255,90,40,0)' : 'rgba(255,214,60,0)');
     g.fillStyle = glow;
-    g.fillRect(pk.x - 100, y - h / 2 - 100, 200, 200);
+    g.fillRect(pk.x - gr - 10, y - h / 2 - gr - 10, (gr + 10) * 2, (gr + 10) * 2);
     g.imageSmoothingEnabled = false;
     g.drawImage(img, pk.x - w / 2, y - h, w, h);
     // twinkle
     const tw = (Math.sin(pk.t * 6) + 1) / 2;
     g.fillStyle = `rgba(255,255,220,${tw})`;
     g.fillRect(pk.x + w / 2 - 6, y - h + 4, 8, 8);
-    if (isBomb) this.drawBombHint(g, pk, y - h, w);
+    if (isBomb) this.drawBombHint(g, pk, y - h, w, 'SMART BOMB!', '#ff5a28');
+    if (isRay) this.drawBombHint(g, pk, y - h, w, CONFIG.rayGun.pickup.hint + '!', '#7cff2b');
   }
 
   /** pulsing label + bobbing arrow so the pickup is impossible to miss */
-  drawBombHint(g, pk, topY, w) {
+  drawBombHint(g, pk, topY, w, label, altColor) {
     const pulse = 1 + Math.sin(pk.t * 9) * 0.12;
     const ly = topY - 46 - Math.abs(Math.sin(pk.t * 5)) * 10;
     g.save();
@@ -859,9 +901,9 @@ export class Game {
     g.lineWidth = 8;
     g.lineJoin = 'round';
     g.strokeStyle = '#08001a';
-    g.strokeText('SMART BOMB!', 0, 0);
-    g.fillStyle = Math.floor(pk.t * 6) % 2 ? '#ffe14a' : '#ff5a28';
-    g.fillText('SMART BOMB!', 0, 0);
+    g.strokeText(label, 0, 0);
+    g.fillStyle = Math.floor(pk.t * 6) % 2 ? '#ffe14a' : altColor;
+    g.fillText(label, 0, 0);
     g.restore();
     const ay = topY - 22 + Math.sin(pk.t * 8) * 6;
     g.fillStyle = '#ffe14a';

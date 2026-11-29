@@ -54,7 +54,7 @@ Or import manually at <https://vercel.com/new/import?s=https://github.com/marver
 ## How it plays
 
 - Enemies walk in from both sides along the alley pavement; drones fly in at varied heights. Anything that reaches you hurts: health is a 10-segment bar; at 0 you lose a life (you get a short invulnerability and nearby enemies are vaporised). Lose all 3 lives -> **GAME OVER** with RESTART / CHANGE BEAST.
-- **Ray gun upgrade (wave 18+)**: waves 1-17 use the spray can. When wave 18 starts a "RAY GUN UNLOCKED!" banner + gold flash/shockwave plays and the player switches to the gold ray gun for the rest of the session (REPLAY / restart goes back to the spray can at wave 1; the menu keeps the can art). Pressing `[1]` plays the Surge pose (0.10 s windup with a gold muzzle glow), then the Shoot pose and a green laser beam flies along the facing direction. The beam length variant is chosen by target distance like the spray tiers: short (<= ~360 px, damage 3), medium (<= ~610 px, damage 4), long (farther, range 1150, damage 5). **Beams pierce every enemy along their path** (spray: max 1-3) and hit harder, so the ray gun is a clear upgrade. Run / Surge poses alternate while moving, the Still pose is the idle. The HUD hint changes to `PRESS [1] TO FIRE RAY GUN.`.
+- **Ray gun pickup (wave 18+)**: waves 1-17 use the spray can. When wave 18 starts a large gold ray gun pickup spawns near you ("GRAB THE RAY GUN!"); it stays until collected. Picking it up plays the "RAY GUN UNLOCKED!" banner + gold flash/shockwave and switches you to the gold ray gun for the rest of the session (REPLAY / restart goes back to the spray can at wave 1; the menu keeps the can art). Pressing `[1]` plays the Surge pose (0.10 s windup with a gold muzzle glow), then the Shoot pose and a green laser beam flies along the facing direction. The beam length variant is chosen by target distance like the spray tiers: short (<= ~360 px, damage 3), medium (<= ~610 px, damage 4), long (farther, range 1150, damage 5). **Beams pierce every enemy along their path** (spray: max 1-3) and hit harder, so the ray gun is a clear upgrade. Run / Surge poses alternate while moving, the Still pose is the idle. The HUD hint changes to `PRESS [1] TO FIRE RAY GUN.`.
 - **Spray tiers (automatic by distance)**: the can auto-aims at the nearest enemy in front of you (it tilts up toward drones). Close targets get the **short** spray (fast, weak), mid-range the **medium**, far targets the **long** spray (slow cooldown, strongest, pierces up to 3 enemies). All three supplied spray sprites are used.
 - Hits flash green; kills trigger a pixel dissolve + green vaporisation particles.
 - **Golden collectibles** appear on the pavement every ~7-12 s (and sometimes drop from kills): walk over them. Gold can = 100, gold mask = 50 (plus a gold shockwave/flash/aura special effect). They vanish on pickup and the HUD `GOLD:` counter updates.
@@ -74,22 +74,22 @@ Or import manually at <https://vercel.com/new/import?s=https://github.com/marver
 
 ## Configuration
 
-- `src/config.js` - the `CONFIG` object at the top of the file: player speed/health/lives, **spray range / damage / cooldown / speed / pierce per tier**, particle behaviour (`particlesPerHit`, `particleSpeed`, `particleGravity`, `particleLife`, `vaporizeSeconds`), the **enemy table (points, hp, speed, damage, scale)**, wave ramp (incl. the eased waves 8-12), collectible values / spawn rates, **smart bomb rules**, audio volume. Edit and `npm run build`.
+- `src/config.js` - the `CONFIG` object at the top of the file: player speed/health/lives, **spray range / damage / cooldown / speed / pierce per tier**, particle behaviour (`particlesPerHit`, `particleSpeed`, `particleGravity`, `particleLife`, `vaporizeSeconds`), the **enemy table (points, hp, speed, damage, scale)**, wave ramp (incl. the eased waves 8-17), collectible values / spawn rates, **smart bomb rules**, audio volume. Edit and `npm run build`.
 - `public/assets/manifest.json` (and `dist/assets/manifest.json`) - **character IDs and sprites**. Editable on the built game without rebuilding.
 
-### Difficulty ramp (eased waves 8-12)
+### Difficulty ramp (eased waves 8-17)
 
-So that a normal player can reach wave 13 (smart bomb), waves 8-12 use a gentler ramp via `CONFIG.waves.ease` (`src/config.js`). Waves 1-7 and 13+ keep the original, steeper values (`countPerWave 4`, `spawnIntervalStep 0.09`, `speedRampPerWave 0.09`, `maxAlive 18`), so wave 13+ resumes climbing at the original rate (from a slightly lower starting point). Changes for waves 8-12:
+So that a normal player can reach wave 13 (smart bomb) and wave 18 (ray gun), waves 8-17 use a gentler ramp via `CONFIG.waves.ease.segments` (`src/config.js`, one entry per wave range, same style). Waves 1-7 and 18+ keep the original, steeper values (`countPerWave 4`, `spawnIntervalStep 0.09`, `speedRampPerWave 0.09`, `maxAlive 18`), so wave 18+ resumes climbing at the original rate (from a lower starting point).
 
-| Setting | Before | Waves 8-12 now |
-|---|---|---|
-| `countPerWave` (extra enemies per wave) | +4 | +2 |
-| `speedRampPerWave` (walker speed growth per wave) | +9 % | +4 % |
-| `spawnIntervalStep` (spawn interval shrink per wave) | 0.09 s | 0.06 s |
-| `maxAlive` (concurrent enemy cap) | 18 | 14 |
-| `healOnWaveStart` (new: health restored when an eased wave starts) | none | +40 |
+| Setting | Before | Waves 8-12 | Waves 13-17 |
+|---|---|---|---|
+| `countPerWave` (extra enemies per wave) | +4 | +2 | +1 |
+| `speedRampPerWave` (walker speed growth per wave) | +9 % | +4 % | +2.5 % |
+| `spawnIntervalStep` (spawn interval shrink per wave) | 0.09 s | 0.06 s | 0.04 s |
+| `maxAlive` (concurrent enemy cap) | 18 | 14 | 12 |
+| `healOnWaveStart` (health restored when an eased wave starts) | none | +40 | +70 |
 
-Resulting numbers: wave 12 has 42 enemies (was 52) at 1.74x speed (was 1.99x); wave 13 has 46 (was 56) at 1.83x (was 2.08x). Set `ease.enabled: false` for the original curve. Measured with an imperfect bot (reaction delay, backs off, 3 lives): reaches wave 13 in 47 of 48 runs (was 19 of 48); median wave reached 16 (was 12).
+Resulting numbers (enemies / speed): wave 12 = 42 / 1.74x (was 52 / 1.99x); wave 13 = 43 / 1.77x (was 56 / 2.08x); wave 17 = 47 / 1.87x (was 72 / 2.20x); wave 18 = 51 / 1.96x (was 76 / 2.20x). Set `ease.enabled: false` for the original curve. Measured with an imperfect bot (reaction delay, backs off, 3 lives, chases pickups; normal start from wave 1): waves 8-12 only (previous state) reached wave 13 in 47 of 48 runs but wave 18 in only 14 of 32 (44 %, median death wave 17); with the 13-17 segment the bot reached wave 18 in 143 of 144 runs (99 %, median death wave 26, one early death at wave 12 in 144). A milder 13-17 setting (+2 / +3 % / 0.05 / 13 / +60) gave about 85 % over 120 runs.
 
 ### Smart bomb settings and debug hook
 
@@ -101,15 +101,15 @@ Test without playing 13 waves, via URL query parameters:
 - `?smartBombStartWave=N` - override the wave from which smart bombs are available.
 - Console / test hooks: `__beast.spawnSmartBomb(x)` (force a pickup), `__beast.detonateSmartBomb()`, `__beastConfig.smartBomb`.
 
-**Assumption to confirm:** "after wave 13" was interpreted as **wave 13 and up** (`smartBombStartWave = 13`). If it should start from wave 14, set `startWave: 14`.
+Smart bombs are available from **wave 13 and up** (`smartBombStartWave = 13`; confirmed). Change `startWave` to move it.
 
-### Ray gun settings and debug hook
+### Ray gun pickup, settings and debug hook
 
-`CONFIG.rayGun` in `src/config.js`: `startWave` (18), `windup` (0.10 s), `shootPoseSeconds`, `runFrameSeconds`, `scale`, `tiers` (per beam: `range`, `damage`, `cooldown`, `speed`, `pierce` = 99 for "all enemies", `hitRadius`), `autoAim` / `maxAimAngleDeg`, `bannerSeconds`, `instruction` (HUD text), `enabled`. The spray can stays in `CONFIG.spray`. Debug: `?startWave=18` (starts at wave 18, the banner plays at its start), `?rayGunStartWave=N` (switch to the ray gun at wave N; e.g. `?rayGunStartWave=2`), both can be combined, e.g. `?startWave=17` to see the natural 17 -> 18 switch. Sprites, anchors, left-facing and flip decisions are documented in `ASSET_MANIFEST.md` section 6.
+Waves 1-17 use the spray can. When **wave 18** starts, a large gold ray gun pickup (the gold gun "Point" sprite, pulsing glow, hint `GRAB THE RAY GUN!` with an arrow) spawns on the pavement close to the player (on the side with more room, always on screen and inside the walkable area). It never times out; if it is lost it respawns after 0.5 s. Until it is picked up the player keeps the spray can. Walking onto it equips the ray gun and plays the "RAY GUN UNLOCKED!" moment (banner, flash, gold gun surge, sound). The weapon stays until REPLAY / restart, which resets to the spray can. The pickup is not counted in the score or the gold can / mask counters.
 
-**Open questions (please confirm):**
-- **Beast ID:** the new sheet captions the bear as **#5167**, the confirmed in-game ID is **#5761** (the sheet's own HUD sample shows #5761), so #5167 is treated as a typo. #5761 / #541 are kept and stay configurable in `manifest.json`.
-- **"RAY GUN Collectable":** the sheet labels the gun as a collectable. It is implemented as an automatic wave-18 weapon upgrade (the player always has it from wave 18; there is no pickup that gates it). A possible follow-up is a gun pickup that upgrades the beam tier - tell me if that is wanted.
+`CONFIG.rayGun` in `src/config.js`: `startWave` (18), `windup` (0.10 s), `shootPoseSeconds`, `runFrameSeconds`, `scale`, `tiers` (per beam: `range`, `damage`, `cooldown`, `speed`, `pierce` = 99 for "all enemies", `hitRadius`), `autoAim` / `maxAimAngleDeg`, `bannerSeconds`, `instruction` (HUD text), `enabled`, and `pickup` (`scale`, `spawnOffset` [min, max] px from the player, `pickupRadius`, `hint`, `respawnDelay`). The spray can stays in `CONFIG.spray`. Debug: `?startWave=18` (starts at wave 18, the pickup is there from the start), `?rayGunStartWave=N` (the pickup appears at wave N; e.g. `?rayGunStartWave=2`), both can be combined, e.g. `?startWave=17` to see the natural 17 -> 18 flow. Console / test hooks: `__beast.spawnRayGunPickup(x)` (force a pickup, `x` optional), `__beast.unlockRayGun()` (equip directly). Sprites, anchors, left-facing and flip decisions are documented in `ASSET_MANIFEST.md` section 6.
+
+Decisions (confirmed): the bear is **#5761** and the white-horned character **#541**; the **#5167** on the reference sheet caption was a typo. The gold-gun surge/shoot mapping is unchanged.
 
 ## Beast IDs (resolved)
 

@@ -57,8 +57,9 @@ export const CONFIG = {
     vaporizeSeconds: 0.45,
   },
 
-  // RAY GUN upgrade. Waves 1..startWave-1 use the spray can; from startWave on (until REPLAY / restart)
-  // the player switches to the gold ray gun: Run -> Surge (windup) -> Shoot poses and green laser beams.
+  // RAY GUN upgrade. Waves 1..startWave-1 use the spray can. When wave `startWave` starts, a gold ray gun
+  // COLLECTABLE appears close to the player and stays until it is picked up (no timeout; it respawns if lost).
+  // Picking it up equips the ray gun until REPLAY / restart: Run -> Surge (windup) -> Shoot poses, green laser beams.
   // The beams are bolts like the spray (they fly along the facing direction up to `range`) but they pierce
   // EVERY enemy along the way (pierce: 99) and hit harder.
   rayGun: {
@@ -77,7 +78,14 @@ export const CONFIG = {
     ],
     autoAim: true,
     maxAimAngleDeg: 40,
-    bannerSeconds: 3.2,      // "RAY GUN UNLOCKED!" banner at the start of startWave
+    bannerSeconds: 3.2,      // "RAY GUN UNLOCKED!" banner when the ray gun is picked up
+    pickup: {
+      scale: 0.95,           // gun_point sprite is 179x156 -> drawn ~170x148 (large)
+      spawnOffset: [150, 240], // px from the player (side with more room), always inside the walkable pavement
+      pickupRadius: 110,
+      hint: 'GRAB THE RAY GUN',
+      respawnDelay: 0.5,     // seconds before a lost pickup is respawned
+    },
     instruction: 'PRESS [1] TO FIRE RAY GUN.',
   },
 
@@ -105,18 +113,15 @@ export const CONFIG = {
     speedRampPerWave: 0.09,  // +9% enemy speed per wave
     spawnMargin: 120,
     maxAlive: 18,
-    // Gentler ramp for waves fromWave..toWave (inclusive) so a normal player can reach wave 13
-    // (smart bomb). Waves before fromWave and after toWave use the steeper values above, so
-    // wave 13+ keeps climbing at the original rate. Set `enabled: false` for the original curve.
+    // Gentler ramp for the listed wave ranges (inclusive) so a normal player can reach wave 13 (smart bomb)
+    // and wave 18 (ray gun). Waves outside the segments use the steeper values above, so every range
+    // resumes the original rate afterwards. `enabled: false` restores the original curve.
     ease: {
       enabled: true,
-      fromWave: 8,
-      toWave: 12,
-      countPerWave: 2,
-      spawnIntervalStep: 0.06,
-      speedRampPerWave: 0.04,
-      maxAlive: 14,
-      healOnWaveStart: 40,   // health restored when an eased wave starts (0-100)
+      segments: [
+        { fromWave: 8,  toWave: 12, countPerWave: 2, spawnIntervalStep: 0.06, speedRampPerWave: 0.04, maxAlive: 14, healOnWaveStart: 40 },
+        { fromWave: 13, toWave: 17, countPerWave: 1, spawnIntervalStep: 0.04, speedRampPerWave: 0.025, maxAlive: 12, healOnWaveStart: 70 },
+      ],
     },
   },
 
@@ -134,7 +139,7 @@ export const CONFIG = {
   // (normal points + HUD SPRAYED counters still apply).
   smartBomb: {
     enabled: true,
-    // "After wave 13" is interpreted as wave 13 and up (flagged for confirmation in README).
+    // available from wave 13 on (wave 13 and up)
     startWave: queryInt('smartBombStartWave') ?? 13,
     sprite: 'assets/sprites/collectibles/smart_bomb.png',
     scale: 0.45,             // sprite is 249x321 -> drawn ~112x144
