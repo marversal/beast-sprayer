@@ -71,7 +71,10 @@ export async function loadAssets() {
     reg('rg:' + name, CONFIG.rayGun.spriteDir + name + '.png');
     if (f.ax !== undefined) reg('rg:' + name + '_left', CONFIG.rayGun.spriteDir + name + '_left.png');
   }
-  for (let i = 1; i <= 4; i++) reg('space:cube_f' + i, `assets/sprites/space/cube_f${i}.png`);
+  for (let i = 1; i <= 4; i++) {
+    reg('space:cube_f' + i, `assets/sprites/space/cube_f${i}.png`);
+    reg('space:databot_f' + i, `assets/sprites/space/databot_f${i}.png`);
+  }
   for (const ch of ['bear', 'white_horned']) {
     for (const pose of ['glide', 'surge', 'shoot']) {
       const name = `${ch}_${pose}`;
@@ -86,6 +89,12 @@ export async function loadAssets() {
     A.tint['enemy:' + k + ':green'] = makeTint(im, '#8dff2e');
     A.tint['enemy:' + k + ':white'] = makeTint(im, '#ffffff');
     A.tint['enemy:' + k + ':red'] = makeTint(im, '#ff2a2a');
+  }
+  // DATA DRONE (DATABOT) tints for hit flash / charge telegraph
+  for (let i = 1; i <= 4; i++) {
+    const im = A.img['space:databot_f' + i];
+    A.tint['space:databot_f' + i + ':green'] = makeTint(im, '#8dff2e');
+    A.tint['space:databot_f' + i + ':red'] = makeTint(im, '#ff2a2a');
   }
   for (const t of [...CONFIG.spray.tiers, ...CONFIG.rayGun.tiers]) A.sprayTip[t.id] = tipY(A.img['spray:' + t.id]);
   A.frames = FRAMES;

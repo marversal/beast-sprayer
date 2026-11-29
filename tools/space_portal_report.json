@@ -390,12 +390,110 @@
   "method": "nearest-neighbor scale + center crop to 1672x941"
  },
  "data_drones": {
-  "art": "none supplied \u2014 reuse assets/sprites/enemies/drones.png",
+  "art": "assets/sprites/space/databot_f{1..4}.png from DATABOT_drone.png",
   "attack": "code-drawn red laser beam VFX",
   "stun": "on hit: player stunSeconds (see CONFIG.spacePortal.dataDrone)"
  },
  "neon_hud_ref": {
   "source": "neon-pixel-space-shooter-hud.png",
   "note": "visual reference for space HUD / backdrop identity; live HUD remains DOM panels"
+ },
+ "databot": {
+  "source": "DATABOT_drone.png",
+  "note": "Real DATA DRONE art (2x2 idle/hover). Same pixel content as green-cube-sprite-sheet.png; extracted as databot_f1..f4 for enemy use. Portal cube continues to use cube_f*. Red laser stun VFX still code-drawn.",
+  "frames": {
+   "databot_f1": {
+    "source": "DATABOT_drone.png",
+    "source_bounds": [
+     103,
+     13,
+     679,
+     449
+    ],
+    "size": [
+     576,
+     436
+    ],
+    "pose": "idle_hover",
+    "transparency": {
+     "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "transparent_frac": 0.54
+    }
+   },
+   "databot_f2": {
+    "source": "DATABOT_drone.png",
+    "source_bounds": [
+     841,
+     13,
+     1433,
+     439
+    ],
+    "size": [
+     592,
+     426
+    ],
+    "pose": "idle_hover",
+    "transparency": {
+     "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "transparent_frac": 0.525
+    }
+   },
+   "databot_f3": {
+    "source": "DATABOT_drone.png",
+    "source_bounds": [
+     123,
+     522,
+     672,
+     958
+    ],
+    "size": [
+     549,
+     436
+    ],
+    "pose": "idle_hover",
+    "transparency": {
+     "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "transparent_frac": 0.521
+    }
+   },
+   "databot_f4": {
+    "source": "DATABOT_drone.png",
+    "source_bounds": [
+     879,
+     522,
+     1425,
+     929
+    ],
+    "size": [
+     546,
+     407
+    ],
+    "pose": "idle_hover",
+    "transparency": {
+     "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "transparent_frac": 0.48
+    }
+   }
+  }
  }
 }

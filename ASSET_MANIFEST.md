@@ -120,6 +120,7 @@ Source copies live in `source_assets/space_portal/` (from the Project store `int
 |---|---|---|
 | `beast-spaceportal-ref.png` | 1355x941 | Jetpack Beasts sheet, 2 rows × 4 frames (Glide, Surge A, Surge B, Shoot); black bg keyed to alpha |
 | `green-cube-sprite-sheet.png` | 1536x1024 | 2×2 animated green cube / portal trigger (real alpha) |
+| `DATABOT_drone.png` | 1536x1024 | 2×2 DATA DRONE idle/hover (real alpha); pixel-identical to green-cube sheet, extracted as `databot_f*` |
 | `green-cube-3d.png` | 1254x1254 | Concept reference only (not shipped) |
 | `layer1-deep-space-stars.png` | 2574x1437 | Parallax Layer 1 (stars, slow) → `backgrounds/space_layer1.png` 1672x941 |
 | `layer2-cosmic-objects.png` | 2579x1597 | Parallax Layer 2 (cosmic objects, faster) → `backgrounds/space_layer2.png` 1672x941 |
@@ -146,9 +147,15 @@ Left-facing `*_left.png` mirrors; bear AK/CB eye ovals are pasted back un-mirror
 
 Anchors / muzzle per frame: `src/spaceFrames.json`.
 
-### DATA DRONES (no separate art supplied)
+### DATA DRONES — `databot_f{1..4}.png` from `DATABOT_drone.png`
 
-Space waves spawn **drones only** (massive swarms from the existing `enemies/drones.png` collection). **DATA DRONES** reuse that same drone sprite (cyan rim + red charge flash in code) and fire a **code-drawn red laser beam**. On hit: player is **stunned** for `CONFIG.spacePortal.dataDrone.stunSeconds` (1.4 s) — cannot move or fire; brief `stunInvuln` (0.35 s) prevents instant re-chain. Body contact still deals normal drone contact damage. DATA DRONE kills count on the HUD `SPRAYED: DRONES` counter (same points).
+Space waves spawn **drones only** (massive swarms from the existing `enemies/drones.png` collection) plus **DATA DRONES** that use the real green DATABOT sheet:
+
+| File | Size (w×h) | Notes |
+|---|---|---|
+| `databot_f1.png` … `databot_f4.png` | 576×436, 592×426, 549×436, 546×407 | 2×2 idle/hover cycle; black bg keyed to real alpha |
+
+Source: `source_assets/space_portal/DATABOT_drone.png` (1536×1024; pixel-identical to `green-cube-sprite-sheet.png`, extracted under the `databot_f*` names so portal-cube and DATA DRONE assets stay independently addressable). Drawn at `CONFIG.spacePortal.dataDrone.scale` (0.26). Red laser stun attack remains **code-drawn**. On hit: player is **stunned** for `stunSeconds` (1.4 s) — cannot move or fire; brief `stunInvuln` (0.35 s) prevents instant re-chain. Body contact still deals contact damage. Kills count on HUD `SPRAYED: DRONES`.
 
 ### HUD note (Part A)
 

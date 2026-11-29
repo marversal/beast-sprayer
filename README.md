@@ -60,7 +60,7 @@ Or import manually at <https://vercel.com/new/import?s=https://github.com/marver
 - **Golden collectibles** appear on the pavement every ~7-12 s (and sometimes drop from kills): walk over them. Gold can = 100, gold mask = 50 (plus a gold shockwave/flash/aura special effect). They vanish on pickup and the HUD `GOLD:` counter updates.
 - **Smart bomb** (wave 13 and up; "WAVE 13" in the HUD is the first wave that can have one): a smart bomb pickup (the supplied yellow bomb art, with a pulsing "SMART BOMB!" label and arrow) appears on the pavement a short walk away when you are under pressure: 3+ enemies within 500 px, or 2+ close on each side, or an enemy just hit you with 2+ more close. As a guarantee, every wave 13+ spawns one 8 s after it starts if 3+ enemies are alive. 15 s cooldown between spawns, at most one on screen. It blinks for the last 3 s and expires after 9 s. Walk over it to detonate: every enemy currently on screen (ground and drones) is vaporised with a green shockwave, flash, screen shake and sound. They award their normal points and count in the HUD `SPRAYED:` counters. The HUD `BOMB:` counter (top, next to WAVE) shows detonations this session and pulses while a pickup is waiting; REPLAY / restart clears the counter and any pending pickup. Enemies spawning afterwards are not affected.
 - Waves: each wave has more enemies, faster spawns and faster walkers; new enemy types unlock (wave 2 dogs, wave 3 bots + drones, wave 4 cops).
-- **Space Portal (waves 40–50)**: at **wave 40** a green-cube portal trigger floats near you (animated idle frames). Touch it for a zap transition into the **SPACE PORTAL** dimension. Waves **41–50** are free-flight space: independent parallax (Layer 1 stars slow, Layer 2 cosmic objects faster), jetpack Beast sprites with a gold blaster (green laser tiers reused from the ray gun — no spray cans), and **drone-only swarms**. **DATA DRONES** reuse the existing drone sprite and fire a code-drawn red laser that **stuns** you (no move/fire for ~1.4 s). Alley enemies stay out of space. DOM HUD (score, SPRAYED, health, lives, REPLAY) stays on top of the canvas backdrop. Debug: `?startWave=40`, `?startWave=41`, `__beast.spawnPortalCube()`, `__beast.enterSpacePortal()` / `__beast.forceSpace()`, `__beast.spawnDataDrone()`.
+- **Space Portal (waves 40–50)**: at **wave 40** a green-cube portal trigger floats near you (animated idle frames). Touch it for a zap transition into the **SPACE PORTAL** dimension. Waves **41–50** are free-flight space: independent parallax (Layer 1 stars slow, Layer 2 cosmic objects faster), jetpack Beast sprites with a gold blaster (green laser tiers reused from the ray gun — no spray cans), and **drone-only swarms**. **DATA DRONES** use the real green DATABOT sprite (`databot_f1..f4` from `DATABOT_drone.png`, idle/hover) and fire a code-drawn red laser that **stuns** you (no move/fire for ~1.4 s). Alley enemies stay out of space. DOM HUD (score, SPRAYED, health, lives, REPLAY) stays on top of the canvas backdrop. Debug: `?startWave=40`, `?startWave=41`, `__beast.spawnPortalCube()`, `__beast.enterSpacePortal()` / `__beast.forceSpace()`, `__beast.spawnDataDrone()`.
 
 ### Points
 
@@ -114,7 +114,7 @@ Decisions (confirmed): the bear is **#5761** and the white-horned character **#5
 
 ### Space Portal settings and debug hook
 
-`CONFIG.spacePortal` in `src/config.js`: `cubeWave` (40), `spaceStartWave` / `spaceEndWave` (41–50), cube scale/animation/hint, `zapSeconds`, free-flight bounds/speed, jetpack `scale`, parallax speeds, swarm multipliers, and `dataDrone` stun rules. Sprite extraction: `python3 tools/extract_space_portal.py`. Frame docs: `ASSET_MANIFEST.md` section 7. **Surge frame choice: Surge A** (sheet column 2). DATA DRONE art was not supplied — existing `drones.png` + red beam VFX in code.
+`CONFIG.spacePortal` in `src/config.js`: `cubeWave` (40), `spaceStartWave` / `spaceEndWave` (41–50), cube scale/animation/hint, `zapSeconds`, free-flight bounds/speed, jetpack `scale`, parallax speeds, swarm multipliers, and `dataDrone` stun rules. Sprite extraction: `python3 tools/extract_space_portal.py`. Frame docs: `ASSET_MANIFEST.md` section 7. **Surge frame choice: Surge A** (sheet column 2). DATA DRONES use `DATABOT_drone.png` → `databot_f1..f4` + red beam VFX in code. Engine remains Vite + HTML5 canvas (no Phaser).
 
 Debug: `?startWave=40` (alley + cube), `?startWave=41` (start already in space with blaster), `?portalCubeWave=N`. Console: `__beast.spawnPortalCube(x)`, `__beast.enterSpacePortal()`, `__beast.forceSpace()`, `__beast.spawnDataDrone(x)`.
 
@@ -140,7 +140,7 @@ src/            main.js (UI/input/HUD), game.js (engine), config.js, assets.js, 
                 raygunFrames.json, spaceFrames.json
 public/assets/  sprites/ (raygun/, space/) backgrounds/ (alley + space layers) ui/ manifest.json
 dist/           built static game
-source_assets/  original sheets + smart_bomb + raygun + space_portal/
+source_assets/  original sheets + smart_bomb + raygun + space_portal/ (incl. DATABOT_drone.png)
 tools/          extract_assets.py, extract_smart_bomb.py, extract_raygun.py, extract_space_portal.py,
                 make_splashes.py, browser test / screenshot scripts (playwright)
 ASSET_MANIFEST.md

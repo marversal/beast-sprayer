@@ -300,8 +300,21 @@ export class Game {
     return p.vx ? -Math.abs(Math.sin(p.walk)) * 6 : Math.sin(this.time * 3) * 1.5;
   }
 
+  databotFrameIndex(e) {
+    const sec = CONFIG.spacePortal.dataDrone.frameSeconds || 0.12;
+    return 1 + (Math.floor((e.t + e.seed) / sec) % 4);
+  }
+
+  enemySprite(e) {
+    if (e.dataDrone) {
+      const fi = this.databotFrameIndex(e);
+      return this.A.img['space:databot_f' + fi];
+    }
+    return this.A.img['enemy:' + e.type];
+  }
+
   enemyBox(e) {
-    const img = this.A.img['enemy:' + e.type];
+    const img = this.enemySprite(e);
     const w = img.width * e.def.scale;
     const h = img.height * e.def.scale;
     return { x: e.x, w: w * 0.62, h, top: e.y - h, bottom: e.y, cy: e.y - h * 0.5 };
@@ -479,7 +492,7 @@ export class Game {
     return e;
   }
 
-  /** debug: spawn a DATA DRONE (same drone sprite + red laser stun attack) */
+  /** debug: spawn a DATA DRONE (DATABOT sprite frames + red laser stun attack) */
   spawnDataDrone(x = null) {
     return this.spawnEnemy('drones', x, { dataDrone: true });
   }
@@ -961,7 +974,7 @@ export class Game {
     for (const e of this.enemies) {
       if (e.state !== 'alive') continue;
       if (B.onScreenOnly) {
-        const img = this.A.img['enemy:' + e.type];
+        const img = this.enemySprite(e);
         const half = (img.width * e.def.scale) / 2;
         if (e.x + half < 0 || e.x - half > W) continue;
       }
@@ -1263,9 +1276,10 @@ export class Game {
 
   drawEnemy(g, e) {
     const A = this.A;
-    const img = A.img['enemy:' + e.type];
+    const img = this.enemySprite(e);
     const w = img.width * e.def.scale;
     const h = img.height * e.def.scale;
+    const fi = e.dataDrone ? this.databotFrameIndex(e) : 0;
     if (!e.def.flying) this.shadow(g, e.x, e.y, w * 0.75);
     else if (!this.inSpace) {
       g.fillStyle = 'rgba(0,0,0,0.25)';
@@ -1275,13 +1289,16 @@ export class Game {
     }
     g.save();
     g.imageSmoothingEnabled = false;
-    // sprites are drawn facing LEFT; flip when walking right
+    // alley drones face LEFT in art; DATABOT sheet faces forward/right — flip when moving left
     const bob = e.state === 'alive' && !e.def.flying ? Math.abs(Math.sin(e.t * (e.speed / 14))) * -5 : 0;
     g.translate(e.x, e.y + bob);
-    g.scale(e.face > 0 ? -1 : 1, 1);
+    if (e.dataDrone) g.scale(e.face < 0 ? -1 : 1, 1);
+    else g.scale(e.face > 0 ? -1 : 1, 1);
     if (e.state === 'dying') {
       const t = Math.min(1, e.vaporT);
-      const green = A.tint['enemy:' + e.type + ':green'];
+      const green = e.dataDrone
+        ? A.tint['space:databot_f' + fi + ':green']
+        : A.tint['enemy:' + e.type + ':green'];
       // pixel dissolve: horizontal bands drop out progressively, rest turns neon green
       const band = 8;
       for (let y = 0; y < img.height; y += band) {
@@ -1293,20 +1310,17 @@ export class Game {
       g.globalAlpha = 1;
     } else {
       g.drawImage(img, -w / 2, -h, w, h);
-      if (e.dataDrone) {
-        // cyan rim so DATA DRONES read apart from normal drones (same base art)
-        g.globalAlpha = 0.35 + Math.sin(e.t * 8) * 0.15;
-        g.drawImage(A.tint['enemy:' + e.type + ':white'], -w / 2, -h, w, h);
+      if (e.dataDrone && e.laserCharge > 0) {
+        g.globalAlpha = 0.55;
+        g.drawImage(A.tint['space:databot_f' + fi + ':red'], -w / 2, -h, w, h);
         g.globalAlpha = 1;
-        if (e.laserCharge > 0) {
-          g.globalAlpha = 0.55;
-          g.drawImage(A.tint['enemy:' + e.type + ':red'], -w / 2, -h, w, h);
-          g.globalAlpha = 1;
-        }
       }
       if (e.flash > 0) {
         g.globalAlpha = Math.min(1, e.flash * 8) * 0.8;
-        g.drawImage(A.tint['enemy:' + e.type + ':green'], -w / 2, -h, w, h);
+        const flashImg = e.dataDrone
+          ? A.tint['space:databot_f' + fi + ':green']
+          : A.tint['enemy:' + e.type + ':green'];
+        g.drawImage(flashImg, -w / 2, -h, w, h);
         g.globalAlpha = 1;
       }
     }

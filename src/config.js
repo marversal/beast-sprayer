@@ -206,7 +206,7 @@ export const CONFIG = {
       layer1Speed: 22,          // stars (slow)
       layer2Speed: 64,          // cosmic objects (faster)
     },
-    // space waves: drones only (massive swarms). DATA DRONES reuse the same drone sprite + code-drawn red laser.
+    // space waves: drones only (massive swarms) + DATA DRONES (real DATABOT_drone.png frames + code-drawn red laser).
     swarm: {
       countMul: 1.55,
       maxAlive: 26,
@@ -214,14 +214,16 @@ export const CONFIG = {
       speedMul: 1.12,
     },
     dataDrone: {
-      // no separate art was supplied — derive from enemies/drones.png + red beam VFX drawn in code
+      // real art: public/assets/sprites/space/databot_f{1..4}.png from source_assets/space_portal/DATABOT_drone.png
+      spritePrefix: 'space:databot_f',
+      frameSeconds: 0.12,       // idle/hover cycle
       spawnChance: 0.32,        // share of space drone spawns that are DATA DRONES
       points: 10,               // same as DRONES (counts on HUD SPRAYED: DRONES)
       hp: 3,
       speed: 150,
       damage: 0,                // laser stuns; body contact still hurts via contactDamage
       contactDamage: 10,
-      scale: 0.78,
+      scale: 0.26,              // sheet frames ~560 px -> drawn ~145 px
       minAltitude: 180,
       maxAltitude: 720,
       laserCooldown: [1.2, 2.2],

@@ -72,49 +72,64 @@ def transparency_info(arr: np.ndarray):
     }
 
 
-# --------------------------------------------------------------------------- cube (2x2 sheet)
-def extract_cube():
-    im = Image.open(SRC / 'green-cube-sprite-sheet.png').convert('RGBA')
+def extract_2x2_sheet(src_name, prefix, pose_label):
+    """Extract 4 largest alpha components from a 2x2 sheet (reading order TL,TR,BL,BR)."""
+    im = Image.open(SRC / src_name).convert('RGBA')
     A = np.array(im)
     op = A[..., 3] > 40
     lab, n = ndimage.label(op)
     objs = ndimage.find_objects(lab)
     sizes = ndimage.sum(op, lab, range(1, n + 1))
-    # 4 largest = the cube frames
     order = sorted(range(1, n + 1), key=lambda i: sizes[i - 1], reverse=True)[:4]
-    # sort by reading order: top-left, top-right, bottom-left, bottom-right
     cents = []
     for i in order:
         ys, xs = objs[i - 1]
         cents.append(((ys.start + ys.stop) / 2, (xs.start + xs.stop) / 2, i))
     cents.sort(key=lambda t: (t[0] > A.shape[0] / 2, t[1]))
-    # attach soft glow (alpha 1-40) to nearest core
     dist, idx = ndimage.distance_transform_edt(lab == 0, return_indices=True)
     near = lab[idx[0], idx[1]]
-    cube_frames = []
+    names = []
     for fi, (_, _, cid) in enumerate(cents, 1):
         sel = ((near == cid) & (dist <= GLOW_R) & (A[..., 3] > 0)) | (lab == cid)
         out = A.copy()
         out[~sel] = 0
         out = snap_alpha(out, soft=12, hard=250)
         arr, box = crop(out)
-        name = f'cube_f{fi}'
+        name = f'{prefix}_f{fi}'
         save_png(arr, OUT_SPR / f'{name}.png')
         info = {
+            'source': src_name,
             'source_bounds': box,
             'size': [arr.shape[1], arr.shape[0]],
-            'pose': 'idle_float',
+            'pose': pose_label,
             'transparency': transparency_info(arr),
         }
         report[name] = info
         frames[name] = {'w': arr.shape[1], 'h': arr.shape[0]}
-        cube_frames.append(name)
+        names.append(name)
         print(name, info['size'], box)
+    return names
+
+
+# --------------------------------------------------------------------------- cube (2x2 sheet) + DATABOT
+def extract_cube():
+    cube_frames = extract_2x2_sheet('green-cube-sprite-sheet.png', 'cube', 'idle_float')
     report['cube_order'] = cube_frames
-    # also keep concept ref note
     report['green_cube_3d'] = {
         'source': 'green-cube-3d.png',
         'note': 'concept reference only; shipped frames come from green-cube-sprite-sheet.png',
+    }
+
+
+def extract_databot():
+    # DATABOT_drone.png is the real DATA DRONE sheet (pixel-identical to green-cube-sprite-sheet.png;
+    # extracted under databot_f* so enemies and the portal cube stay independently named).
+    names = extract_2x2_sheet('DATABOT_drone.png', 'databot', 'idle_hover')
+    report['databot_order'] = names
+    report['data_drones'] = {
+        'art': 'assets/sprites/space/databot_f{1..4}.png from DATABOT_drone.png',
+        'attack': 'code-drawn red laser beam VFX',
+        'stun': 'on hit: player stunSeconds (see CONFIG.spacePortal.dataDrone)',
     }
 
 
@@ -350,13 +365,9 @@ def extract_backgrounds():
 
 def main():
     extract_cube()
+    extract_databot()
     extract_beasts()
     extract_backgrounds()
-    report['data_drones'] = {
-        'art': 'none supplied — reuse assets/sprites/enemies/drones.png',
-        'attack': 'code-drawn red laser beam VFX',
-        'stun': 'on hit: player stunSeconds (see CONFIG.spacePortal.dataDrone)',
-    }
     report['neon_hud_ref'] = {
         'source': 'neon-pixel-space-shooter-hud.png',
         'note': 'visual reference for space HUD / backdrop identity; live HUD remains DOM panels',
