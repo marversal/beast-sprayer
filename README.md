@@ -44,8 +44,8 @@ Or import manually at <https://vercel.com/new/import?s=https://github.com/marver
 |---|---|
 | Select Beast (menu) | `LEFT` / `RIGHT`, or click / tap a frame |
 | Start | `ENTER` / `SPACE`, or click **PRESS START** |
-| Move | `LEFT` / `RIGHT` arrows (`A` / `D` also work) |
-| Spray / fire | `[1]` (hold to keep spraying / firing the ray gun from wave 18; `Numpad1` / `SPACE` also work) |
+| Move | `LEFT` / `RIGHT` arrows (`A` / `D` also work); in space also `UP` / `DOWN` (`W` / `S`) |
+| Spray / fire | `[1]` (hold to keep spraying / firing the ray gun from wave 18 or the gold blaster in space; `Numpad1` / `SPACE` also work) |
 | Replay (restart current session) | HUD **REPLAY** button, or `R` |
 | Pause | `P` / `ESC` (auto-pauses when the tab loses focus) |
 | Sound on/off | `M` (tiny WebAudio beeps, on by default) |
@@ -60,6 +60,7 @@ Or import manually at <https://vercel.com/new/import?s=https://github.com/marver
 - **Golden collectibles** appear on the pavement every ~7-12 s (and sometimes drop from kills): walk over them. Gold can = 100, gold mask = 50 (plus a gold shockwave/flash/aura special effect). They vanish on pickup and the HUD `GOLD:` counter updates.
 - **Smart bomb** (wave 13 and up; "WAVE 13" in the HUD is the first wave that can have one): a smart bomb pickup (the supplied yellow bomb art, with a pulsing "SMART BOMB!" label and arrow) appears on the pavement a short walk away when you are under pressure: 3+ enemies within 500 px, or 2+ close on each side, or an enemy just hit you with 2+ more close. As a guarantee, every wave 13+ spawns one 8 s after it starts if 3+ enemies are alive. 15 s cooldown between spawns, at most one on screen. It blinks for the last 3 s and expires after 9 s. Walk over it to detonate: every enemy currently on screen (ground and drones) is vaporised with a green shockwave, flash, screen shake and sound. They award their normal points and count in the HUD `SPRAYED:` counters. The HUD `BOMB:` counter (top, next to WAVE) shows detonations this session and pulses while a pickup is waiting; REPLAY / restart clears the counter and any pending pickup. Enemies spawning afterwards are not affected.
 - Waves: each wave has more enemies, faster spawns and faster walkers; new enemy types unlock (wave 2 dogs, wave 3 bots + drones, wave 4 cops).
+- **Space Portal (waves 40–50)**: at **wave 40** a green-cube portal trigger floats near you (animated idle frames). Touch it for a zap transition into the **SPACE PORTAL** dimension. Waves **41–50** are free-flight space: independent parallax (Layer 1 stars slow, Layer 2 cosmic objects faster), jetpack Beast sprites with a gold blaster (green laser tiers reused from the ray gun — no spray cans), and **drone-only swarms**. **DATA DRONES** reuse the existing drone sprite and fire a code-drawn red laser that **stuns** you (no move/fire for ~1.4 s). Alley enemies stay out of space. DOM HUD (score, SPRAYED, health, lives, REPLAY) stays on top of the canvas backdrop. Debug: `?startWave=40`, `?startWave=41`, `__beast.spawnPortalCube()`, `__beast.enterSpacePortal()` / `__beast.forceSpace()`, `__beast.spawnDataDrone()`.
 
 ### Points
 
@@ -111,6 +112,14 @@ Waves 1-17 use the spray can. When **wave 18** starts, a large gold ray gun pick
 
 Decisions (confirmed): the bear is **#5761** and the white-horned character **#541**; the **#5167** on the reference sheet caption was a typo. The gold-gun surge/shoot mapping is unchanged.
 
+### Space Portal settings and debug hook
+
+`CONFIG.spacePortal` in `src/config.js`: `cubeWave` (40), `spaceStartWave` / `spaceEndWave` (41–50), cube scale/animation/hint, `zapSeconds`, free-flight bounds/speed, jetpack `scale`, parallax speeds, swarm multipliers, and `dataDrone` stun rules. Sprite extraction: `python3 tools/extract_space_portal.py`. Frame docs: `ASSET_MANIFEST.md` section 7. **Surge frame choice: Surge A** (sheet column 2). DATA DRONE art was not supplied — existing `drones.png` + red beam VFX in code.
+
+Debug: `?startWave=40` (alley + cube), `?startWave=41` (start already in space with blaster), `?portalCubeWave=N`. Console: `__beast.spawnPortalCube(x)`, `__beast.enterSpacePortal()`, `__beast.forceSpace()`, `__beast.spawnDataDrone(x)`.
+
+SPRAYED HUD bar: widened panel + `.sprayed-bar` padding so 3-digit counters no longer clip (see `fix-hud.png` source annotation).
+
 ## Beast IDs (resolved)
 
 Confirmed by the user: **bear = #5761**, **white-horned = #541** (as shown on the splash/HUD examples). The "#5167" on the reference sheet caption and the earlier "#0960" were dismissed. IDs live in `assets/manifest.json` (editable without a rebuild). The enemy order HEROS, FENTS, BOTS, COPS, DOGS, DRONES was also confirmed. See `ASSET_MANIFEST.md`.
@@ -128,11 +137,13 @@ Confirmed by the user: **bear = #5761**, **white-horned = #541** (as shown on th
 ```
 index.html, vite.config.js, package.json
 src/            main.js (UI/input/HUD), game.js (engine), config.js, assets.js, audio.js, style.css
-public/assets/  sprites/ (incl. raygun/) backgrounds/ ui/ manifest.json   (extracted game art)
+                raygunFrames.json, spaceFrames.json
+public/assets/  sprites/ (raygun/, space/) backgrounds/ (alley + space layers) ui/ manifest.json
 dist/           built static game
-source_assets/  the 8 supplied PNGs (renamed copies) + smart_bomb_source.png + the two ray-gun sheets
-tools/          extract_assets.py, extract_smart_bomb.py, extract_raygun.py (+ make_raygun_contact_sheet.py, make_raygun_manifest_md.py), make_splashes.py, make_manifest_md.py, browser test scripts (playwright)
+source_assets/  original sheets + smart_bomb + raygun + space_portal/
+tools/          extract_assets.py, extract_smart_bomb.py, extract_raygun.py, extract_space_portal.py,
+                make_splashes.py, browser test / screenshot scripts (playwright)
 ASSET_MANIFEST.md
 ```
 
-Regenerate art: `pip install pillow numpy scipy opencv-python-headless && python3 tools/extract_assets.py && python3 tools/make_splashes.py`.
+Regenerate art: `pip install pillow numpy scipy opencv-python-headless && python3 tools/extract_assets.py && python3 tools/make_splashes.py && python3 tools/extract_space_portal.py`.

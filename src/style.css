@@ -40,6 +40,16 @@ img { image-rendering: pixelated; }
 .in.row.big { font-size: 42px; }
 .in.row.small { font-size: 27px; }
 .in.row.small.tight { font-size: 24px; letter-spacing: 0; }
+/* SPRAYED bar: wider panel + pad + tighter seps so 3-digit counters never clip */
+.in.row.small.sprayed-bar {
+  font-size: 24px;
+  letter-spacing: 0;
+  padding: 0 28px;
+  justify-content: space-between;
+  gap: 0;
+}
+.in.row.small.sprayed-bar .sep { margin: 0 6px; color: #c21cff; }
+.in.row.small.sprayed-bar .stat { gap: 5px; }
 .wht { color: #fff; }
 .lbl { color: var(--yellow); }
 .val { color: #ffee00; }
@@ -177,3 +187,9 @@ img { image-rendering: pixelated; }
 #touch button:active { filter: brightness(1.6); }
 
 #loading { position: absolute; inset: 0; background: #05000d; color: #ff2fd6; display: flex; align-items: center; justify-content: center; font-size: 60px; font-weight: 700; letter-spacing: 6px; z-index: 50; }
+
+/* Space dimension: keep neon arcade HUD panels (separate from parallax canvas backdrop) */
+#hud.space-dim .pw:has(.cyan) { filter: drop-shadow(0 0 9px rgba(40, 210, 255, 0.95)); }
+#hud.space-dim .panel.pink {
+  background: linear-gradient(180deg, #ff9cff 0%, #d12cff 50%, #7a12e8 100%);
+}

@@ -1,0 +1,401 @@
+{
+ "surge_choice": "Surge A (column 2)",
+ "surge_reason": "Clearer intermediate forward lean than Surge B; matches Glide\u2192Surge\u2192Shoot mapping",
+ "cube_f1": {
+  "source_bounds": [
+   103,
+   13,
+   679,
+   449
+  ],
+  "size": [
+   576,
+   436
+  ],
+  "pose": "idle_float",
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.54
+  }
+ },
+ "cube_f2": {
+  "source_bounds": [
+   841,
+   13,
+   1433,
+   439
+  ],
+  "size": [
+   592,
+   426
+  ],
+  "pose": "idle_float",
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.525
+  }
+ },
+ "cube_f3": {
+  "source_bounds": [
+   123,
+   522,
+   672,
+   958
+  ],
+  "size": [
+   549,
+   436
+  ],
+  "pose": "idle_float",
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.521
+  }
+ },
+ "cube_f4": {
+  "source_bounds": [
+   879,
+   522,
+   1425,
+   929
+  ],
+  "size": [
+   546,
+   407
+  ],
+  "pose": "idle_float",
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.48
+  }
+ },
+ "cube_order": [
+  "cube_f1",
+  "cube_f2",
+  "cube_f3",
+  "cube_f4"
+ ],
+ "green_cube_3d": {
+  "source": "green-cube-3d.png",
+  "note": "concept reference only; shipped frames come from green-cube-sprite-sheet.png"
+ },
+ "skipped_surge_b": [
+  {
+   "char": "bear",
+   "col": 2,
+   "cx": 839.6947628999858,
+   "cy": 194.93417608505976,
+   "size": 49283
+  },
+  {
+   "char": "white_horned",
+   "col": 2,
+   "cx": 835.7781695916025,
+   "cy": 666.8812940790552,
+   "size": 48776
+  }
+ ],
+ "bear_glide": {
+  "source_bounds": [
+   0,
+   7,
+   318,
+   391
+  ],
+  "size": [
+   318,
+   384
+  ],
+  "pose": "glide",
+  "sheet_column": "Glide",
+  "w": 318,
+  "h": 384,
+  "ax": 111.0,
+  "fy": 381,
+  "mx": 315.0,
+  "my": 221.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.609
+  },
+  "eye_boxes": [
+   [
+    91,
+    80,
+    142,
+    141
+   ],
+   [
+    154,
+    80,
+    186,
+    126
+   ]
+  ],
+  "ax_left": 207.0,
+  "mx_left": 3.0
+ },
+ "bear_surge": {
+  "source_bounds": [
+   299,
+   96,
+   696,
+   407
+  ],
+  "size": [
+   397,
+   311
+  ],
+  "pose": "surge",
+  "sheet_column": "Surge A",
+  "w": 397,
+  "h": 311,
+  "ax": 248.0,
+  "fy": 308,
+  "mx": 394.0,
+  "my": 148.4,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.626
+  },
+  "eye_boxes": [
+   [
+    242,
+    56,
+    287,
+    102
+   ],
+   [
+    298,
+    58,
+    324,
+    95
+   ]
+  ],
+  "ax_left": 149.0,
+  "mx_left": 3.0
+ },
+ "bear_shoot": {
+  "source_bounds": [
+   962,
+   175,
+   1355,
+   379
+  ],
+  "size": [
+   393,
+   204
+  ],
+  "pose": "shoot",
+  "sheet_column": "Shoot",
+  "w": 393,
+  "h": 204,
+  "ax": 199.0,
+  "fy": 201,
+  "mx": 392.0,
+  "my": 115.3,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 56,
+   "transparent_frac": 0.507
+  },
+  "eye_boxes": [
+   [
+    253,
+    53,
+    295,
+    92
+   ],
+   [
+    304,
+    56,
+    328,
+    88
+   ]
+  ],
+  "ax_left": 194.0,
+  "mx_left": 1.0
+ },
+ "white_horned_glide": {
+  "source_bounds": [
+   0,
+   513,
+   314,
+   869
+  ],
+  "size": [
+   314,
+   356
+  ],
+  "pose": "glide",
+  "sheet_column": "Glide",
+  "w": 314,
+  "h": 356,
+  "ax": 38.5,
+  "fy": 353,
+  "mx": 311.0,
+  "my": 138.5,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 79,
+   "transparent_frac": 0.57
+  },
+  "ax_left": 275.5,
+  "mx_left": 3.0
+ },
+ "white_horned_surge": {
+  "source_bounds": [
+   264,
+   527,
+   694,
+   868
+  ],
+  "size": [
+   430,
+   341
+  ],
+  "pose": "surge",
+  "sheet_column": "Surge A",
+  "w": 430,
+  "h": 341,
+  "ax": 191.0,
+  "fy": 338,
+  "mx": 427.0,
+  "my": 160.7,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.648
+  },
+  "ax_left": 239.0,
+  "mx_left": 3.0
+ },
+ "white_horned_shoot": {
+  "source_bounds": [
+   952,
+   618,
+   1355,
+   861
+  ],
+  "size": [
+   403,
+   243
+  ],
+  "pose": "shoot",
+  "sheet_column": "Shoot",
+  "w": 403,
+  "h": 243,
+  "ax": 255.5,
+  "fy": 240,
+  "mx": 402.0,
+  "my": 172.0,
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 91,
+   "transparent_frac": 0.542
+  },
+  "ax_left": 147.5,
+  "mx_left": 1.0
+ },
+ "space_layer1.png": {
+  "source": "layer1-deep-space-stars.png",
+  "source_size": [
+   2574,
+   1437
+  ],
+  "size": [
+   1672,
+   941
+  ],
+  "note": "parallax Layer 1 (stars, slow)",
+  "method": "nearest-neighbor scale + center crop to 1672x941"
+ },
+ "space_layer2.png": {
+  "source": "layer2-cosmic-objects.png",
+  "source_size": [
+   2579,
+   1597
+  ],
+  "size": [
+   1672,
+   941
+  ],
+  "note": "parallax Layer 2 (cosmic objects, faster)",
+  "method": "nearest-neighbor scale + center crop to 1672x941"
+ },
+ "data_drones": {
+  "art": "none supplied \u2014 reuse assets/sprites/enemies/drones.png",
+  "attack": "code-drawn red laser beam VFX",
+  "stun": "on hit: player stunSeconds (see CONFIG.spacePortal.dataDrone)"
+ },
+ "neon_hud_ref": {
+  "source": "neon-pixel-space-shooter-hud.png",
+  "note": "visual reference for space HUD / backdrop identity; live HUD remains DOM panels"
+ }
+}

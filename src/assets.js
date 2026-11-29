@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import FRAMES from './raygunFrames.json';
+import SPACE_FRAMES from './spaceFrames.json';
 
 const base = import.meta.env.BASE_URL || './';
 export const url = (p) => base + p;
@@ -55,6 +56,8 @@ export async function loadAssets() {
   const reg = (key, path) => jobs.push(loadImage(path).then((im) => { A.img[key] = im; }));
 
   reg('bg', 'assets/backgrounds/alley_clean.png');
+  reg('bg:space1', 'assets/backgrounds/space_layer1.png');
+  reg('bg:space2', 'assets/backgrounds/space_layer2.png');
   for (const ch of characters) { reg('player:' + ch.key, ch.sprite); reg('head:' + ch.key, ch.head); }
   for (const k of Object.keys(CONFIG.enemies)) reg('enemy:' + k, `assets/sprites/enemies/${k}.png`);
   for (const [k, v] of Object.entries(CONFIG.collectibles)) if (v && v.sprite) reg('col:' + k, v.sprite);
@@ -68,6 +71,14 @@ export async function loadAssets() {
     reg('rg:' + name, CONFIG.rayGun.spriteDir + name + '.png');
     if (f.ax !== undefined) reg('rg:' + name + '_left', CONFIG.rayGun.spriteDir + name + '_left.png');
   }
+  for (let i = 1; i <= 4; i++) reg('space:cube_f' + i, `assets/sprites/space/cube_f${i}.png`);
+  for (const ch of ['bear', 'white_horned']) {
+    for (const pose of ['glide', 'surge', 'shoot']) {
+      const name = `${ch}_${pose}`;
+      reg('sp:' + name, `assets/sprites/space/${name}.png`);
+      reg('sp:' + name + '_left', `assets/sprites/space/${name}_left.png`);
+    }
+  }
   await Promise.all(jobs);
 
   for (const k of Object.keys(CONFIG.enemies)) {
@@ -78,5 +89,6 @@ export async function loadAssets() {
   }
   for (const t of [...CONFIG.spray.tiers, ...CONFIG.rayGun.tiers]) A.sprayTip[t.id] = tipY(A.img['spray:' + t.id]);
   A.frames = FRAMES;
+  A.spaceFrames = SPACE_FRAMES;
   return A;
 }

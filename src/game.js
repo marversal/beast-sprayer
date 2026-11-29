@@ -14,7 +14,7 @@ export class Game {
     this.ctx = canvas.getContext('2d');
     this.A = assets;
     this.mode = 'menu'; // menu | playing | paused | gameover
-    this.input = { left: false, right: false, spray: false };
+    this.input = { left: false, right: false, up: false, down: false, spray: false };
     this.charKey = assets.characters[0].key;
     this.time = 0;
     this.reset();
@@ -22,9 +22,12 @@ export class Game {
 
   get char() { return this.A.characters.find((c) => c.key === this.charKey) || this.A.characters[0]; }
 
+  get inSpace() { return this.dimension === 'space'; }
+
   /** Full session reset (used by start, REPLAY and game-over restart). */
   reset() {
     const P = CONFIG.player;
+    const SP = CONFIG.spacePortal;
     this.score = 0;
     this.kills = Object.fromEntries(Object.keys(CONFIG.enemies).map((k) => [k, 0]));
     this.gold = { gold_can: 0, gold_mask: 0 };
@@ -36,12 +39,16 @@ export class Game {
     this.contactClock = 1e9;
     this.lives = P.lives;
     this.health = P.maxHealth;
-    this.player = { x: W / 2, face: 1, vx: 0, invuln: 0, cooldown: 0, recoil: 0, walk: 0, windup: 0, shootPose: 0 };
-    this.weapon = 'spray'; // 'spray' (spray can) until CONFIG.rayGun.startWave, then 'ray'
+    this.player = {
+      x: W / 2, y: P.groundY, face: 1, vx: 0, vy: 0,
+      invuln: 0, cooldown: 0, recoil: 0, walk: 0, windup: 0, shootPose: 0, stun: 0,
+    };
+    this.weapon = 'spray'; // 'spray' until ray gun / space blaster
     this.rayBanner = 0;
     this.rayPickupDelay = 0;
     this.enemies = [];
     this.sprays = [];
+    this.enemyLasers = []; // DATA DRONE red beams (code-drawn)
     this.particles = [];
     this.texts = [];
     this.rings = [];
@@ -56,6 +63,20 @@ export class Game {
     this.aura = 0;
     this.pickupTimer = rand(...CONFIG.collectibles.spawnEverySeconds);
     this.summary = null;
+    // space portal state
+    this.dimension = 'alley'; // 'alley' | 'space'
+    this.portalZap = 0;
+    this.spaceBanner = 0;
+    this.portalEntered = false;
+    this.parallax = { x1: 0, x2: 0 };
+    this.cubeSpawnedWave = 0;
+    // debug jump: ?startWave=41+ begins already inside the space dimension
+    if (SP.enabled && CONFIG.waves.startWave >= SP.spaceStartWave) {
+      this.dimension = 'space';
+      this.portalEntered = true;
+      this.weapon = 'ray';
+      this.player.y = (SP.flight.minY + SP.flight.maxY) / 2;
+    }
   }
 
   start(charKey) {
@@ -82,35 +103,71 @@ export class Game {
       return;
     }
     this.shake = Math.max(0, this.shake - dt);
+    if (this.portalZap > 0) {
+      this.updatePortalZap(dt);
+      this.updateEffects(dt);
+      return;
+    }
     this.updatePlayer(dt);
     this.updateWaves(dt);
     this.updateEnemies(dt);
+    this.updateEnemyLasers(dt);
     this.updateSprays(dt);
     this.updatePickups(dt);
     this.updateSmartBomb(dt);
     this.updateRayGunPickup(dt);
+    this.updatePortalCube(dt);
+    this.updateParallax(dt);
     this.updateEffects(dt);
+  }
+
+  updateParallax(dt) {
+    if (!this.inSpace) return;
+    const P = CONFIG.spacePortal.parallax;
+    this.parallax.x1 = (this.parallax.x1 + P.layer1Speed * dt) % W;
+    this.parallax.x2 = (this.parallax.x2 + P.layer2Speed * dt) % W;
   }
 
   updatePlayer(dt) {
     const P = CONFIG.player;
     const p = this.player;
-    const dir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
-    p.vx = dir * P.speed;
-    p.x = clamp(p.x + p.vx * dt, P.minX, P.maxX);
-    if (dir) { p.face = dir; p.walk += dt * 11; }
     p.invuln = Math.max(0, p.invuln - dt);
+    p.stun = Math.max(0, p.stun - dt);
     p.cooldown = Math.max(0, p.cooldown - dt);
     p.recoil = Math.max(0, p.recoil - dt * 6);
     this.aura = Math.max(0, this.aura - dt);
     p.shootPose = Math.max(0, p.shootPose - dt);
+    const stunned = p.stun > 0;
+    if (this.inSpace) {
+      const F = CONFIG.spacePortal.flight;
+      const speed = stunned ? 0 : F.speed;
+      const dirX = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+      const dirY = (this.input.down ? 1 : 0) - (this.input.up ? 1 : 0);
+      let vx = dirX * speed;
+      let vy = dirY * speed;
+      if (vx && vy) { vx *= 0.7071; vy *= 0.7071; }
+      p.vx = vx;
+      p.vy = vy;
+      p.x = clamp(p.x + p.vx * dt, F.minX, F.maxX);
+      p.y = clamp(p.y + p.vy * dt, F.minY, F.maxY);
+      if (dirX) { p.face = dirX; p.walk += dt * 11; }
+      else if (dirY) p.walk += dt * 11;
+    } else {
+      const dir = stunned ? 0 : (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+      p.vx = dir * P.speed;
+      p.vy = 0;
+      p.x = clamp(p.x + p.vx * dt, P.minX, P.maxX);
+      p.y = P.groundY;
+      if (dir) { p.face = dir; p.walk += dt * 11; }
+    }
+    if (stunned) { p.windup = 0; return; }
+    const windup = this.inSpace ? CONFIG.spacePortal.windup : CONFIG.rayGun.windup;
     if (this.weapon === 'ray') {
-      const R = CONFIG.rayGun;
       if (p.windup > 0) {
         p.windup -= dt;
         if (p.windup <= 0) { p.windup = 0; this.fireSpray(); }
       } else if (this.input.spray && p.cooldown <= 0) {
-        if (R.windup > 0) { p.windup = R.windup; sfx.surge(); } else this.fireSpray();
+        if (windup > 0) { p.windup = windup; sfx.surge(); } else this.fireSpray();
       }
     } else if (this.input.spray && p.cooldown <= 0) {
       this.fireSpray();
@@ -126,12 +183,32 @@ export class Game {
     return { f, img: this.A.img['rg:' + name + (left ? '_left' : '')], ax: left ? f.ax_left : f.ax, mx: left ? f.mx_left : f.mx };
   }
 
+  /** jetpack + gold blaster frames (glide | surge | shoot) for the space dimension */
+  spaceFrame(pose) {
+    const key = { glide: 'glide', surge: 'surge', shoot: 'shoot', still: 'glide' }[pose] || 'glide';
+    const name = `${this.char.key}_${key}`;
+    const f = this.A.spaceFrames[name];
+    const left = this.player.face < 0;
+    return {
+      f, img: this.A.img['sp:' + name + (left ? '_left' : '')],
+      ax: left ? f.ax_left : f.ax, mx: left ? f.mx_left : f.mx,
+    };
+  }
+
   rayPose() {
     const p = this.player;
     if (p.windup > 0) return 'surge';
     if (p.shootPose > 0) return 'shoot';
     if (p.vx) return Math.floor(this.time / CONFIG.rayGun.runFrameSeconds) % 2 ? 'run2' : 'run';
     return 'still';
+  }
+
+  spacePose() {
+    const p = this.player;
+    if (p.windup > 0) return 'surge';
+    if (p.shootPose > 0) return 'shoot';
+    if (p.vx || p.vy) return Math.floor(this.time / CONFIG.spacePortal.moveFrameSeconds) % 2 ? 'surge' : 'glide';
+    return 'glide';
   }
 
   rayPickupActive() { return this.pickups.some((pk) => pk.kind === 'ray_gun'); }
@@ -185,6 +262,14 @@ export class Game {
   muzzle() {
     const p = this.player;
     const bob = this.bobOffset();
+    if (this.inSpace) {
+      const { f } = this.spaceFrame('shoot');
+      const rs = CONFIG.spacePortal.scale;
+      return {
+        x: p.x + p.face * (f.mx - f.ax) * rs - p.face * p.recoil * 4,
+        y: p.y - (f.fy - f.my) * rs + bob * 0.35,
+      };
+    }
     if (this.weapon === 'ray') {
       const { f } = this.rayFrame('shoot');
       const rs = CONFIG.rayGun.scale;
@@ -200,6 +285,14 @@ export class Game {
       x: p.x + p.face * (mx - img.width / 2) * s - p.face * p.recoil * 6,
       y: CONFIG.player.groundY - (img.height - my) * s + bob,
     };
+  }
+
+  playerBodyY() {
+    if (this.inSpace) {
+      const { f } = this.spaceFrame(this.spacePose());
+      return this.player.y - f.fy * CONFIG.spacePortal.scale * 0.45;
+    }
+    return CONFIG.player.groundY - CONFIG.player.bodyHeight * 0.6;
   }
 
   bobOffset() {
@@ -247,7 +340,7 @@ export class Game {
       state: 'fly', pierce: T.pierce, hit: new Set(), ray,
     });
     if (ray) {
-      p.shootPose = CONFIG.rayGun.shootPoseSeconds;
+      p.shootPose = this.inSpace ? CONFIG.spacePortal.shootPoseSeconds : CONFIG.rayGun.shootPoseSeconds;
       this.burst(m.x, m.y, 10, ['#e4ff7a', '#b6ff2a', '#ffffff'], 260, 0.35, 8, 0);
       sfx.laser();
     } else {
@@ -276,19 +369,26 @@ export class Game {
   }
 
   enemiesForWave(wave) {
-    return Math.round(this.rampValue(CONFIG.waves.baseCount, 'countPerWave', 'countPerWave', wave));
+    let n = Math.round(this.rampValue(CONFIG.waves.baseCount, 'countPerWave', 'countPerWave', wave));
+    if (this.inSpace) n = Math.round(n * CONFIG.spacePortal.swarm.countMul);
+    return n;
   }
 
   speedMulForWave(wave) {
-    return Math.min(2.2, this.rampValue(1, 'speedRampPerWave', 'speedRampPerWave', wave));
+    let m = Math.min(2.2, this.rampValue(1, 'speedRampPerWave', 'speedRampPerWave', wave));
+    if (this.inSpace) m *= CONFIG.spacePortal.swarm.speedMul;
+    return m;
   }
 
   spawnIntervalForWave(wave) {
     const Wv = CONFIG.waves;
-    return Math.max(Wv.spawnIntervalMin, Wv.spawnIntervalStart - this.rampValue(0, 'spawnIntervalStep', 'spawnIntervalStep', wave));
+    let iv = Math.max(Wv.spawnIntervalMin, Wv.spawnIntervalStart - this.rampValue(0, 'spawnIntervalStep', 'spawnIntervalStep', wave));
+    if (this.inSpace) iv *= CONFIG.spacePortal.swarm.spawnIntervalMul;
+    return iv;
   }
 
   maxAliveForWave(wave) {
+    if (this.inSpace) return CONFIG.spacePortal.swarm.maxAlive;
     const sg = this.easeSegment(wave);
     return sg ? sg.maxAlive : CONFIG.waves.maxAlive;
   }
@@ -308,10 +408,15 @@ export class Game {
         this.waveDelay = Wv.betweenWaves;
         this.banner = 2.0;
         sfx.wave();
+        // wave 40+: ensure the portal cube can appear
+        if (CONFIG.spacePortal.enabled && !this.portalEntered && this.wave === CONFIG.spacePortal.cubeWave) {
+          this.spawnPortalCube();
+        }
       }
     }
     if (this.banner > 0) this.banner -= dt;
     if (this.rayBanner > 0) this.rayBanner -= dt;
+    if (this.spaceBanner > 0) this.spaceBanner -= dt;
     if (this.toSpawn > 0) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.enemies.filter((e) => e.state === 'alive').length < this.maxAliveForWave(this.wave)) {
@@ -323,6 +428,7 @@ export class Game {
   }
 
   pickType() {
+    if (this.inSpace) return 'drones';
     const pool = Object.entries(CONFIG.enemies).filter(([, d]) => d.minWave <= this.wave);
     let total = pool.reduce((s, [, d]) => s + d.weight, 0);
     let r = Math.random() * total;
@@ -331,18 +437,40 @@ export class Game {
   }
 
   /** public so tests / debug can force specific enemies */
-  spawnEnemy(type = this.pickType(), x = null) {
-    const def = CONFIG.enemies[type];
+  spawnEnemy(type = this.pickType(), x = null, opts = {}) {
+    const base = CONFIG.enemies[type] || CONFIG.enemies.drones;
+    const DD = CONFIG.spacePortal.dataDrone;
+    const isData = !!(opts.dataDrone || (this.inSpace && type === 'drones' && opts.dataDrone !== false && Math.random() < DD.spawnChance));
+    const def = isData
+      ? {
+          ...base,
+          label: 'DRONES',
+          points: DD.points,
+          hp: DD.hp,
+          speed: DD.speed,
+          damage: DD.contactDamage,
+          scale: DD.scale,
+          flying: true,
+          minAltitude: DD.minAltitude,
+          maxAltitude: DD.maxAltitude,
+        }
+      : base;
     const M = CONFIG.waves.spawnMargin;
     const fromLeft = x === null ? Math.random() < 0.5 : x < W / 2;
     const px = x === null ? (fromLeft ? -M : W + M) : x;
     const speedMul = this.speedMulForWave(this.wave);
     const e = {
-      type, def, x: px, hp: def.hp, state: 'alive', t: 0, flash: 0, seed: Math.random() * 10,
+      type: isData ? 'drones' : type,
+      def, x: px, hp: def.hp, state: 'alive', t: 0, flash: 0, seed: Math.random() * 10,
       speed: def.speed * speedMul * rand(0.9, 1.1), face: 1, vaporT: 0,
+      dataDrone: isData,
+      laserCd: isData ? rand(...DD.laserCooldown) : 0,
+      laserCharge: 0,
     };
     if (def.flying) {
-      e.baseY = rand(def.minAltitude, def.maxAltitude);
+      const lo = this.inSpace ? (isData ? DD.minAltitude : 160) : def.minAltitude;
+      const hi = this.inSpace ? (isData ? DD.maxAltitude : 700) : def.maxAltitude;
+      e.baseY = rand(lo, hi);
       e.y = e.baseY;
     } else {
       e.y = CONFIG.player.groundY + rand(-12, 12);
@@ -351,9 +479,15 @@ export class Game {
     return e;
   }
 
+  /** debug: spawn a DATA DRONE (same drone sprite + red laser stun attack) */
+  spawnDataDrone(x = null) {
+    return this.spawnEnemy('drones', x, { dataDrone: true });
+  }
+
   updateEnemies(dt) {
     const P = CONFIG.player;
     const p = this.player;
+    const bodyY = this.playerBodyY();
     for (const e of this.enemies) {
       e.t += dt;
       e.flash = Math.max(0, e.flash - dt);
@@ -366,20 +500,106 @@ export class Game {
       const dir = Math.sign(dx) || 1;
       e.face = dir;
       if (e.def.flying) {
-        const near = Math.abs(dx) < 330;
-        const targetY = near ? P.groundY - P.bodyHeight * 0.6 : e.baseY + Math.sin(e.t * 3 + e.seed) * 22;
-        e.x += dir * e.speed * dt * (near ? 0.8 : 1);
-        const k = near ? 1.1 : 3;
-        e.y += (targetY - e.y) * Math.min(1, k * dt) + (near ? Math.sign(targetY - e.y) * 40 * dt : 0);
-        const hitDx = Math.abs(dx);
-        const hitDy = Math.abs(e.y - (P.groundY - P.bodyHeight * 0.6));
-        if (hitDx < P.contactRadius + 14 && hitDy < 70) this.enemyHitsPlayer(e);
+        if (this.inSpace) {
+          const near = Math.abs(dx) < 380;
+          const targetY = near ? bodyY + Math.sin(e.t * 2.2 + e.seed) * 18 : e.baseY + Math.sin(e.t * 2.6 + e.seed) * 36;
+          e.x += dir * e.speed * dt * (near ? 0.85 : 1);
+          e.y += (targetY - e.y) * Math.min(1, 2.4 * dt);
+          if (e.dataDrone) this.tickDataDrone(e, dt);
+          const hitDx = Math.abs(dx);
+          const hitDy = Math.abs(e.y - bodyY);
+          if (hitDx < P.contactRadius + 18 && hitDy < 78) this.enemyHitsPlayer(e);
+        } else {
+          const near = Math.abs(dx) < 330;
+          const targetY = near ? P.groundY - P.bodyHeight * 0.6 : e.baseY + Math.sin(e.t * 3 + e.seed) * 22;
+          e.x += dir * e.speed * dt * (near ? 0.8 : 1);
+          const k = near ? 1.1 : 3;
+          e.y += (targetY - e.y) * Math.min(1, k * dt) + (near ? Math.sign(targetY - e.y) * 40 * dt : 0);
+          const hitDx = Math.abs(dx);
+          const hitDy = Math.abs(e.y - (P.groundY - P.bodyHeight * 0.6));
+          if (hitDx < P.contactRadius + 14 && hitDy < 70) this.enemyHitsPlayer(e);
+        }
       } else {
         if (Math.abs(dx) > P.contactRadius) e.x += dir * e.speed * dt;
         else this.enemyHitsPlayer(e);
       }
     }
     this.enemies = this.enemies.filter((e) => !(e.state === 'dying' && e.vaporT >= 1) && e.state !== 'gone');
+  }
+
+  tickDataDrone(e, dt) {
+    const DD = CONFIG.spacePortal.dataDrone;
+    if (e.laserCharge > 0) {
+      e.laserCharge -= dt;
+      if (e.laserCharge <= 0) {
+        e.laserCharge = 0;
+        this.fireDataLaser(e);
+        e.laserCd = rand(...DD.laserCooldown);
+      }
+      return;
+    }
+    e.laserCd -= dt;
+    if (e.laserCd > 0) return;
+    const dx = this.player.x - e.x;
+    const dy = this.playerBodyY() - e.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < DD.laserRange && dist > 40) e.laserCharge = DD.laserCharge;
+    else e.laserCd = 0.25;
+  }
+
+  fireDataLaser(e) {
+    const DD = CONFIG.spacePortal.dataDrone;
+    const b = this.enemyBox(e);
+    const ox = e.x + e.face * (b.w * 0.35);
+    const oy = b.cy;
+    const tx = this.player.x;
+    const ty = this.playerBodyY();
+    const ang = Math.atan2(ty - oy, tx - ox);
+    this.enemyLasers.push({
+      ox, oy, ang, travel: 0, alpha: 1, state: 'fly',
+      speed: DD.laserSpeed, range: DD.laserRange, hitRadius: DD.laserHitRadius,
+      from: e,
+    });
+    sfx.hit();
+  }
+
+  updateEnemyLasers(dt) {
+    const DD = CONFIG.spacePortal.dataDrone;
+    const p = this.player;
+    for (const L of this.enemyLasers) {
+      if (L.state !== 'fly') {
+        L.alpha -= dt * 4;
+        continue;
+      }
+      L.travel = Math.min(L.range, L.travel + L.speed * dt);
+      const hx = L.ox + Math.cos(L.ang) * L.travel;
+      const hy = L.oy + Math.sin(L.ang) * L.travel;
+      L.hx = hx;
+      L.hy = hy;
+      const bodyY = this.playerBodyY();
+      if (Math.hypot(hx - p.x, hy - bodyY) < L.hitRadius + 36) {
+        L.state = 'fade';
+        this.stunPlayer(DD.stunSeconds, L.ox);
+      }
+      if (L.travel >= L.range) L.state = 'fade';
+    }
+    this.enemyLasers = this.enemyLasers.filter((L) => L.alpha > 0);
+  }
+
+  /** DATA DRONE red-laser hit: freeze movement + firing (no HP damage from the beam itself) */
+  stunPlayer(seconds, fromX) {
+    const p = this.player;
+    const DD = CONFIG.spacePortal.dataDrone;
+    if (p.invuln > 0 || this.mode !== 'playing') return;
+    p.stun = Math.max(p.stun, seconds);
+    p.windup = 0;
+    p.invuln = Math.max(p.invuln, DD.stunInvuln);
+    const F = this.inSpace ? CONFIG.spacePortal.flight : null;
+    if (F) p.x = clamp(p.x - Math.sign(fromX - p.x) * 28, F.minX, F.maxX);
+    this.shake = 0.35;
+    this.flash = { color: '#ff2a4a', a: 0.4 };
+    this.floatText(p.x, this.playerBodyY() - 90, 'STUNNED!', '#ff5577', 1.2);
+    sfx.hurt();
   }
 
   enemyHitsPlayer(e) {
@@ -395,11 +615,16 @@ export class Game {
     if (p.invuln > 0 || this.mode !== 'playing') return;
     this.health = Math.max(0, this.health - dmg);
     p.invuln = CONFIG.player.hitInvulnSeconds;
-    p.x = clamp(p.x - Math.sign(fromX - p.x) * 34, CONFIG.player.minX, CONFIG.player.maxX);
+    if (this.inSpace) {
+      const F = CONFIG.spacePortal.flight;
+      p.x = clamp(p.x - Math.sign(fromX - p.x) * 34, F.minX, F.maxX);
+    } else {
+      p.x = clamp(p.x - Math.sign(fromX - p.x) * 34, CONFIG.player.minX, CONFIG.player.maxX);
+    }
     this.shake = 0.3;
     this.flash = { color: '#ff1a1a', a: 0.45 };
     sfx.hurt();
-    this.floatText(p.x, CONFIG.player.groundY - 250, `-${dmg}`, '#ff5555');
+    this.floatText(p.x, this.playerBodyY() - 100, `-${dmg}`, '#ff5555');
     if (this.health <= 0) this.loseLife();
   }
 
@@ -413,11 +638,13 @@ export class Game {
     }
     this.health = P.maxHealth;
     this.player.invuln = P.respawnInvulnSeconds;
+    this.player.stun = 0;
     // mercy: vaporise everything near the player (no points)
     for (const e of this.enemies) {
       if (e.state === 'alive' && Math.abs(e.x - this.player.x) < 420) this.killEnemy(e, false);
     }
-    this.floatText(this.player.x, P.groundY - 280, 'LIFE LOST', '#ffee00');
+    this.enemyLasers = [];
+    this.floatText(this.player.x, this.playerBodyY() - 120, 'LIFE LOST', '#ffee00');
   }
 
   gameOver() {
@@ -499,7 +726,13 @@ export class Game {
     if (x === null) {
       do { x = rand(CONFIG.player.minX + 40, CONFIG.player.maxX - 40); } while (Math.abs(x - this.player.x) < 260);
     }
-    const pk = { kind, x: clamp(x, 120, W - 120), t: 0, life: kind === 'smart_bomb' ? CONFIG.smartBomb.lifetime : C.lifetime };
+    const y = this.inSpace
+      ? rand(CONFIG.spacePortal.flight.minY + 40, CONFIG.spacePortal.flight.maxY - 40)
+      : CONFIG.player.groundY;
+    const pk = {
+      kind, x: clamp(x, 120, W - 120), y, t: 0,
+      life: kind === 'smart_bomb' ? CONFIG.smartBomb.lifetime : kind === 'portal_cube' ? Infinity : C.lifetime,
+    };
     this.pickups.push(pk);
     return pk;
   }
@@ -507,16 +740,27 @@ export class Game {
   updatePickups(dt) {
     const C = CONFIG.collectibles;
     this.pickupTimer -= dt;
-    if (this.pickupTimer <= 0 && this.wave > 0) {
+    if (this.pickupTimer <= 0 && this.wave > 0 && !this.inSpace) {
       this.spawnPickup();
       this.pickupTimer = rand(...C.spawnEverySeconds);
+    } else if (this.pickupTimer <= 0 && this.wave > 0 && this.inSpace) {
+      // occasional floating gold in space
+      this.spawnPickup();
+      this.pickupTimer = rand(...C.spawnEverySeconds) * 1.4;
     }
     const p = this.player;
     for (const pk of this.pickups) {
       pk.t += dt;
       pk.life -= dt;
-      const radius = pk.kind === 'smart_bomb' ? CONFIG.smartBomb.pickupRadius : pk.kind === 'ray_gun' ? CONFIG.rayGun.pickup.pickupRadius : C.pickupRadius;
-      if (pk.life > 0 && Math.abs(pk.x - p.x) < radius) {
+      const radius = pk.kind === 'smart_bomb' ? CONFIG.smartBomb.pickupRadius
+        : pk.kind === 'ray_gun' ? CONFIG.rayGun.pickup.pickupRadius
+        : pk.kind === 'portal_cube' ? CONFIG.spacePortal.cube.pickupRadius
+        : C.pickupRadius;
+      const py = pk.y ?? CONFIG.player.groundY;
+      const pBody = this.inSpace ? p.y : CONFIG.player.groundY;
+      const nearX = Math.abs(pk.x - p.x) < radius;
+      const nearY = this.inSpace || pk.kind === 'portal_cube' ? Math.abs(py - pBody) < radius + 40 : true;
+      if (pk.life > 0 && nearX && nearY) {
         pk.life = -1;
         this.collect(pk);
       }
@@ -527,6 +771,7 @@ export class Game {
   collect(pk) {
     if (pk.kind === 'smart_bomb') { this.detonateSmartBomb(pk); return; }
     if (pk.kind === 'ray_gun') { this.pickups = this.pickups.filter((q) => q !== pk); this.unlockRayGun(); return; }
+    if (pk.kind === 'portal_cube') { this.pickups = this.pickups.filter((q) => q !== pk); this.beginPortalZap(); return; }
     const def = CONFIG.collectibles[pk.kind];
     const y = CONFIG.player.groundY - 90;
     this.score += def.points;
@@ -608,19 +853,109 @@ export class Game {
       x = clamp(px + side * off, P.minX + 40, P.maxX - 40);
     }
     const pk = this.spawnPickup('smart_bomb', x);
+    if (this.inSpace) pk.y = this.player.y;
     this.bombCooldown = B.cooldownSeconds;
     this.bombHold = 0;
     this.bombThisWave = true;
-    this.floatText(pk.x, CONFIG.player.groundY - 210, 'SMART BOMB!', '#ffe14a', 1.1);
+    this.floatText(pk.x, (pk.y ?? CONFIG.player.groundY) - 120, 'SMART BOMB!', '#ffe14a', 1.1);
     sfx.wave();
     return pk;
   }
+
+  // -------------------------------------------------------------- space portal
+  portalCubeActive() { return this.pickups.some((pk) => pk.kind === 'portal_cube'); }
+
+  updatePortalCube(dt) {
+    const SP = CONFIG.spacePortal;
+    if (!SP.enabled || this.portalEntered || this.inSpace) return;
+    if (this.wave < SP.cubeWave) return;
+    if (!this.portalCubeActive() && this.cubeSpawnedWave !== this.wave) this.spawnPortalCube();
+  }
+
+  /** public (debug / tests): drop the green cube portal trigger near the player */
+  spawnPortalCube(x = null) {
+    const SP = CONFIG.spacePortal;
+    const C = SP.cube;
+    const P = CONFIG.player;
+    const px = this.player.x;
+    if (x === null) {
+      const off = rand(...C.spawnOffset);
+      const side = px - P.minX > P.maxX - px ? -1 : 1;
+      x = clamp(px + side * off, P.minX + 60, P.maxX - 60);
+    }
+    this.pickups = this.pickups.filter((pk) => pk.kind !== 'portal_cube');
+    const pk = {
+      kind: 'portal_cube', x: clamp(x, 140, W - 140),
+      y: P.groundY - 40, t: 0, life: Infinity,
+    };
+    this.pickups.push(pk);
+    this.cubeSpawnedWave = this.wave;
+    this.floatText(pk.x, P.groundY - 220, 'SPACE PORTAL!', '#7cff2b', 1.15);
+    sfx.wave();
+    return pk;
+  }
+
+  beginPortalZap() {
+    if (this.portalEntered || this.portalZap > 0) return;
+    this.portalZap = CONFIG.spacePortal.zapSeconds;
+    this.enemies = [];
+    this.sprays = [];
+    this.enemyLasers = [];
+    this.toSpawn = 0;
+    this.pickups = this.pickups.filter((pk) => pk.kind !== 'portal_cube' && pk.kind !== 'ray_gun');
+    const x = this.player.x;
+    const y = this.player.y - 80;
+    this.flash = { color: '#b6ff2a', a: 0.95 };
+    this.shake = CONFIG.spacePortal.zapSeconds;
+    this.rings.push({ x, y, r: 10, max: 500, a: 1, color: '#ffffff' });
+    this.rings.push({ x, y, r: 0, max: 900, a: 1, color: '#7cff2b', delay: 0.08 });
+    this.rings.push({ x, y, r: 0, max: 1400, a: 1, color: '#29d6ff', delay: 0.16 });
+    this.burst(x, y, 100, ['#b6ff2a', '#7cff2b', '#29d6ff', '#ffffff'], 900, 1.1, 14, -40);
+    sfx.bomb();
+  }
+
+  updatePortalZap(dt) {
+    this.portalZap -= dt;
+    this.flash.a = Math.max(this.flash.a, 0.35 + Math.sin(this.time * 40) * 0.25);
+    if (this.portalZap <= 0) {
+      this.portalZap = 0;
+      this.enterSpacePortal();
+    }
+  }
+
+  /** public (debug): skip the cube and force the space dimension */
+  enterSpacePortal() {
+    const SP = CONFIG.spacePortal;
+    this.portalEntered = true;
+    this.dimension = 'space';
+    this.weapon = 'ray';
+    this.portalZap = 0;
+    this.enemies = [];
+    this.enemyLasers = [];
+    this.sprays = [];
+    this.pickups = this.pickups.filter((pk) => pk.kind !== 'portal_cube');
+    this.player.y = (SP.flight.minY + SP.flight.maxY) / 2;
+    this.player.stun = 0;
+    this.player.windup = 0;
+    // jump into the first space wave if still on the alley cube wave
+    if (this.wave < SP.spaceStartWave) this.wave = SP.spaceStartWave - 1;
+    this.toSpawn = 0;
+    this.waveDelay = 0.6;
+    this.spaceBanner = SP.bannerSeconds;
+    this.banner = 0;
+    this.flash = { color: '#29d6ff', a: 0.55 };
+    this.aura = 2.0;
+    sfx.rayUnlock();
+  }
+
+  /** alias used by debug hooks */
+  forceSpace() { this.beginPortalZap(); }
 
   detonateSmartBomb(pk = null) {
     const B = CONFIG.smartBomb;
     const P = CONFIG.player;
     const cx = pk ? pk.x : this.player.x;
-    const cy = P.groundY - 90;
+    const cy = (pk && pk.y != null ? pk.y : this.player.y) - (this.inSpace ? 0 : 90);
     this.smartBombs += 1;
     let killed = 0;
     for (const e of this.enemies) {
@@ -694,16 +1029,21 @@ export class Game {
     g.clearRect(0, 0, W, H);
     g.save();
     if (this.shake > 0) g.translate(rand(-8, 8) * this.shake * 3, rand(-6, 6) * this.shake * 3);
-    g.drawImage(A.img.bg, 0, 0, W, H);
+    if (this.inSpace || this.portalZap > 0) this.drawSpaceBackground(g);
+    else g.drawImage(A.img.bg, 0, 0, W, H);
 
     if (this.mode !== 'menu') {
       const items = [];
       for (const e of this.enemies) items.push({ y: e.y + (e.def.flying ? 400 : 0), draw: () => this.drawEnemy(g, e) });
-      for (const pk of this.pickups) items.push({ y: CONFIG.player.groundY + (pk.kind === 'smart_bomb' || pk.kind === 'ray_gun' ? 40 : -5), draw: () => this.drawPickup(g, pk) });
-      items.push({ y: CONFIG.player.groundY, draw: () => this.drawPlayer(g) });
+      for (const pk of this.pickups) {
+        const py = pk.y ?? CONFIG.player.groundY;
+        items.push({ y: py + (pk.kind === 'smart_bomb' || pk.kind === 'ray_gun' || pk.kind === 'portal_cube' ? 40 : -5), draw: () => this.drawPickup(g, pk) });
+      }
+      items.push({ y: this.player.y, draw: () => this.drawPlayer(g) });
       items.sort((a, b) => a.y - b.y);
       for (const it of items) it.draw();
       for (const s of this.sprays) this.drawSpray(g, s);
+      for (const L of this.enemyLasers) this.drawEnemyLaser(g, L);
       this.drawParticles(g);
       this.drawRings(g);
       this.drawTexts(g);
@@ -716,9 +1056,97 @@ export class Game {
       g.fillRect(0, 0, W, H);
       g.globalAlpha = 1;
     }
+    if (this.mode === 'playing' && this.portalZap > 0) this.drawZapOverlay(g);
     if (this.mode === 'playing' && this.banner > 0) this.drawBanner(g);
     if (this.mode === 'playing' && this.rayBanner > 0) this.drawRayBanner(g);
+    if (this.mode === 'playing' && this.spaceBanner > 0) this.drawSpaceBanner(g);
     if (this.mode === 'paused') this.drawPaused(g);
+  }
+
+  drawSpaceBackground(g) {
+    const A = this.A;
+    const x1 = -((this.parallax.x1 % W) + W) % W;
+    const x2 = -((this.parallax.x2 % W) + W) % W;
+    // Layer 1 — deep space stars (slow)
+    g.drawImage(A.img['bg:space1'], x1, 0, W, H);
+    g.drawImage(A.img['bg:space1'], x1 + W, 0, W, H);
+    // Layer 2 — cosmic objects (faster)
+    g.globalAlpha = 0.92;
+    g.drawImage(A.img['bg:space2'], x2, 0, W, H);
+    g.drawImage(A.img['bg:space2'], x2 + W, 0, W, H);
+    g.globalAlpha = 1;
+  }
+
+  drawZapOverlay(g) {
+    const t = 1 - this.portalZap / CONFIG.spacePortal.zapSeconds;
+    g.save();
+    g.globalAlpha = 0.35 + Math.sin(this.time * 50) * 0.15;
+    g.fillStyle = '#7cff2b';
+    for (let i = 0; i < 18; i++) {
+      const x = ((i * 97 + this.time * 800) % (W + 40)) - 20;
+      g.fillRect(x, 0, 3 + (i % 3), H);
+    }
+    g.globalAlpha = clamp(t * 1.2, 0, 0.85);
+    g.fillStyle = '#e4ff7a';
+    g.fillRect(0, 0, W, H);
+    g.globalAlpha = 1;
+    g.textAlign = 'center';
+    g.font = '400 96px "Permanent Marker", cursive';
+    g.lineWidth = 14;
+    g.strokeStyle = '#2a0050';
+    g.strokeText('SPACE PORTAL', W / 2, H / 2);
+    g.fillStyle = '#7cff2b';
+    g.fillText('SPACE PORTAL', W / 2, H / 2);
+    g.restore();
+  }
+
+  drawSpaceBanner(g) {
+    const SP = CONFIG.spacePortal;
+    const el = SP.bannerSeconds - this.spaceBanner;
+    const a = clamp(Math.min(el * 4, this.spaceBanner * 2.5), 0, 1);
+    g.save();
+    g.globalAlpha = a;
+    g.textAlign = 'center';
+    g.font = '400 88px "Permanent Marker", cursive';
+    g.lineWidth = 14;
+    g.lineJoin = 'round';
+    g.strokeStyle = '#001030';
+    g.strokeText('SPACE PORTAL', W / 2, 300);
+    g.fillStyle = Math.floor(this.time * 8) % 2 ? '#7cff2b' : '#29d6ff';
+    g.fillText('SPACE PORTAL', W / 2, 300);
+    g.font = '700 34px "Chakra Petch", sans-serif';
+    g.lineWidth = 7;
+    g.strokeStyle = '#08001a';
+    g.strokeText('FREE FLIGHT - GOLD BLASTER - DRONE SWARMS', W / 2, 360);
+    g.fillStyle = '#ffe14a';
+    g.fillText('FREE FLIGHT - GOLD BLASTER - DRONE SWARMS', W / 2, 360);
+    g.restore();
+  }
+
+  drawEnemyLaser(g, L) {
+    const len = Math.min(L.travel, 220);
+    const tx = L.ox + Math.cos(L.ang) * Math.max(0, L.travel - len);
+    const ty = L.oy + Math.sin(L.ang) * Math.max(0, L.travel - len);
+    const hx = L.hx ?? (L.ox + Math.cos(L.ang) * L.travel);
+    const hy = L.hy ?? (L.oy + Math.sin(L.ang) * L.travel);
+    g.save();
+    g.globalAlpha = clamp(L.alpha, 0, 1);
+    g.strokeStyle = '#ff1a3a';
+    g.lineWidth = 6;
+    g.lineCap = 'round';
+    g.shadowColor = '#ff5577';
+    g.shadowBlur = 12;
+    g.beginPath();
+    g.moveTo(tx, ty);
+    g.lineTo(hx, hy);
+    g.stroke();
+    g.strokeStyle = '#ffccd5';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(tx, ty);
+    g.lineTo(hx, hy);
+    g.stroke();
+    g.restore();
   }
 
   shadow(g, x, y, w) {
@@ -735,7 +1163,7 @@ export class Game {
     const pose = this.rayPose();
     const { f, img, ax } = this.rayFrame(pose);
     const w = img.width * rs;
-    if (p.invuln > 0 && Math.floor(this.time * 18) % 2 === 0 && this.mode === 'playing') return;
+    if ((p.invuln > 0 || p.stun > 0) && Math.floor(this.time * 18) % 2 === 0 && this.mode === 'playing') return;
     this.shadow(g, p.x, P.groundY, w * 0.7);
     if (this.aura > 0) {
       const a = Math.min(1, this.aura);
@@ -751,16 +1179,49 @@ export class Game {
     g.translate(p.x - p.face * p.recoil * 4, P.groundY + bob);
     g.drawImage(img, -ax * rs, -f.fy * rs, w, img.height * rs);
     g.restore();
-    if (p.windup > 0) this.drawSurgeGlow(g, 1 - p.windup / CONFIG.rayGun.windup);
+    if (p.windup > 0) this.drawSurgeGlow(g, 1 - p.windup / CONFIG.rayGun.windup, false);
+  }
+
+  drawPlayerSpace(g) {
+    const p = this.player;
+    const rs = CONFIG.spacePortal.scale;
+    const pose = this.spacePose();
+    const { f, img, ax } = this.spaceFrame(pose);
+    const w = img.width * rs;
+    if ((p.invuln > 0 || p.stun > 0) && Math.floor(this.time * 18) % 2 === 0 && this.mode === 'playing') return;
+    if (this.aura > 0) {
+      const a = Math.min(1, this.aura);
+      const cy = p.y - f.fy * rs * 0.5;
+      const grd = g.createRadialGradient(p.x, cy, 20, p.x, cy, 190);
+      grd.addColorStop(0, `rgba(255,214,60,${0.5 * a})`);
+      grd.addColorStop(1, 'rgba(255,214,60,0)');
+      g.fillStyle = grd;
+      g.fillRect(p.x - 200, cy - 200, 400, 400);
+    }
+    if (p.stun > 0) {
+      const cy = p.y - f.fy * rs * 0.5;
+      const grd = g.createRadialGradient(p.x, cy, 10, p.x, cy, 140);
+      grd.addColorStop(0, 'rgba(255,40,80,0.45)');
+      grd.addColorStop(1, 'rgba(255,40,80,0)');
+      g.fillStyle = grd;
+      g.fillRect(p.x - 150, cy - 150, 300, 300);
+    }
+    g.save();
+    g.imageSmoothingEnabled = false;
+    const bob = this.bobOffset() * 0.5;
+    g.translate(p.x - p.face * p.recoil * 4, p.y + bob);
+    g.drawImage(img, -ax * rs, -f.fy * rs, w, img.height * rs);
+    g.restore();
+    if (p.windup > 0) this.drawSurgeGlow(g, 1 - p.windup / CONFIG.spacePortal.windup, true);
   }
 
   /** gold glow growing at the muzzle during the surge windup */
-  drawSurgeGlow(g, t) {
+  drawSurgeGlow(g, t, space = false) {
     const p = this.player;
-    const rs = CONFIG.rayGun.scale;
-    const { f } = this.rayFrame('surge');
+    const rs = space ? CONFIG.spacePortal.scale : CONFIG.rayGun.scale;
+    const { f } = space ? this.spaceFrame('surge') : this.rayFrame('surge');
     const mx = p.x + p.face * (f.mx - f.ax) * rs;
-    const my = CONFIG.player.groundY - (f.fy - f.my) * rs + this.bobOffset();
+    const my = (space ? p.y : CONFIG.player.groundY) - (f.fy - f.my) * rs + this.bobOffset() * (space ? 0.35 : 1);
     const r = 26 + t * 54;
     const grd = g.createRadialGradient(mx, my, 2, mx, my, r);
     grd.addColorStop(0, 'rgba(255,255,220,0.95)');
@@ -771,6 +1232,7 @@ export class Game {
   }
 
   drawPlayer(g) {
+    if (this.inSpace) { this.drawPlayerSpace(g); return; }
     if (this.weapon === 'ray') { this.drawPlayerRay(g); return; }
     const p = this.player;
     const P = CONFIG.player;
@@ -778,7 +1240,7 @@ export class Game {
     const s = P.scale;
     const w = img.width * s;
     const h = img.height * s;
-    if (p.invuln > 0 && Math.floor(this.time * 18) % 2 === 0 && this.mode === 'playing') return;
+    if ((p.invuln > 0 || p.stun > 0) && Math.floor(this.time * 18) % 2 === 0 && this.mode === 'playing') return;
     this.shadow(g, p.x, P.groundY, w * 0.8);
     if (this.aura > 0) {
       const a = Math.min(1, this.aura);
@@ -805,7 +1267,7 @@ export class Game {
     const w = img.width * e.def.scale;
     const h = img.height * e.def.scale;
     if (!e.def.flying) this.shadow(g, e.x, e.y, w * 0.75);
-    else {
+    else if (!this.inSpace) {
       g.fillStyle = 'rgba(0,0,0,0.25)';
       g.beginPath();
       g.ellipse(e.x, CONFIG.player.groundY + 2, w * 0.3, 8, 0, 0, Math.PI * 2);
@@ -831,6 +1293,17 @@ export class Game {
       g.globalAlpha = 1;
     } else {
       g.drawImage(img, -w / 2, -h, w, h);
+      if (e.dataDrone) {
+        // cyan rim so DATA DRONES read apart from normal drones (same base art)
+        g.globalAlpha = 0.35 + Math.sin(e.t * 8) * 0.15;
+        g.drawImage(A.tint['enemy:' + e.type + ':white'], -w / 2, -h, w, h);
+        g.globalAlpha = 1;
+        if (e.laserCharge > 0) {
+          g.globalAlpha = 0.55;
+          g.drawImage(A.tint['enemy:' + e.type + ':red'], -w / 2, -h, w, h);
+          g.globalAlpha = 1;
+        }
+      }
       if (e.flash > 0) {
         g.globalAlpha = Math.min(1, e.flash * 8) * 0.8;
         g.drawImage(A.tint['enemy:' + e.type + ':green'], -w / 2, -h, w, h);
@@ -864,15 +1337,18 @@ export class Game {
     const A = this.A;
     const isBomb = pk.kind === 'smart_bomb';
     const isRay = pk.kind === 'ray_gun';
+    const isCube = pk.kind === 'portal_cube';
+    if (isCube) { this.drawPortalCube(g, pk); return; }
     const def = isBomb ? CONFIG.smartBomb : isRay ? CONFIG.rayGun.pickup : CONFIG.collectibles[pk.kind];
     const img = A.img[isRay ? 'rg:gun_point' : 'col:' + pk.kind];
     const w = img.width * def.scale * (isRay ? 1 + Math.sin(pk.t * 6) * 0.04 : 1);
     const h = img.height * def.scale * (isRay ? 1 + Math.sin(pk.t * 6) * 0.04 : 1);
     const bob = Math.sin(pk.t * 4) * 9;
-    const y = CONFIG.player.groundY - 70 + bob;
+    const baseY = pk.y ?? CONFIG.player.groundY;
+    const y = baseY - (this.inSpace ? 0 : 70) + bob;
     const warn = isBomb ? CONFIG.smartBomb.blinkSeconds : 2;
     if (pk.life < warn && Math.floor(pk.life * (isBomb ? 10 : 8)) % 2 === 0) return;
-    this.shadow(g, pk.x, CONFIG.player.groundY, w * 0.9);
+    if (!this.inSpace) this.shadow(g, pk.x, CONFIG.player.groundY, w * 0.9);
     const gr = isRay ? 130 + Math.sin(pk.t * 6) * 18 : 90;
     const glow = g.createRadialGradient(pk.x, y - h / 2, 5, pk.x, y - h / 2, gr);
     glow.addColorStop(0, isBomb ? 'rgba(255,90,40,0.6)' : 'rgba(255,214,60,0.55)');
@@ -887,6 +1363,27 @@ export class Game {
     g.fillRect(pk.x + w / 2 - 6, y - h + 4, 8, 8);
     if (isBomb) this.drawBombHint(g, pk, y - h, w, 'SMART BOMB!', '#ff5a28');
     if (isRay) this.drawBombHint(g, pk, y - h, w, CONFIG.rayGun.pickup.hint + '!', '#7cff2b');
+  }
+
+  drawPortalCube(g, pk) {
+    const C = CONFIG.spacePortal.cube;
+    const fi = 1 + (Math.floor(pk.t / C.frameSeconds) % 4);
+    const img = this.A.img['space:cube_f' + fi];
+    const pulse = 1 + Math.sin(pk.t * 5) * 0.05;
+    const w = img.width * C.scale * pulse;
+    const h = img.height * C.scale * pulse;
+    const bob = Math.sin(pk.t * 3.2) * C.bobAmp;
+    const y = (pk.y ?? CONFIG.player.groundY) - 30 + bob;
+    if (!this.inSpace) this.shadow(g, pk.x, CONFIG.player.groundY, w * 0.7);
+    const gr = 120 + Math.sin(pk.t * 6) * 20;
+    const glow = g.createRadialGradient(pk.x, y - h / 2, 8, pk.x, y - h / 2, gr);
+    glow.addColorStop(0, 'rgba(124,255,43,0.65)');
+    glow.addColorStop(1, 'rgba(124,255,43,0)');
+    g.fillStyle = glow;
+    g.fillRect(pk.x - gr - 10, y - h / 2 - gr - 10, (gr + 10) * 2, (gr + 10) * 2);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, pk.x - w / 2, y - h, w, h);
+    this.drawBombHint(g, pk, y - h, w, C.hint + '!', '#7cff2b');
   }
 
   /** pulsing label + bobbing arrow so the pickup is impossible to miss */

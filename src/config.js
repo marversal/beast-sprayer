@@ -6,8 +6,10 @@
 //  only the fallback used if the manifest cannot be fetched.
 // =====================================================================
 // Debug / test overrides via URL query string, e.g.  index.html?startWave=13
-//   ?startWave=N            first wave of a session is wave N (jump ahead, e.g. to test the smart bomb)
+//   ?startWave=N            first wave of a session is wave N (jump ahead, e.g. to test the smart bomb / portal)
 //   ?smartBombStartWave=N   override CONFIG.smartBomb.startWave
+//   ?rayGunStartWave=N      override CONFIG.rayGun.startWave
+//   ?portalCubeWave=N       override CONFIG.spacePortal.cubeWave
 const query = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const queryInt = (name) => {
   const v = parseInt(query.get(name), 10);
@@ -164,6 +166,72 @@ export const CONFIG = {
     shakeSeconds: 0.7,
     flashColor: '#d8ff5a',
     flashAlpha: 0.85,
+  },
+
+  // SPACE PORTAL (waves 40–50). Wave 40 (alley) spawns a green-cube trigger; touching it zaps the Beast
+  // into the space dimension for waves 41–50 (free flight, jetpack + gold blaster, drone swarms + data drones).
+  // Vite + HTML5 canvas only — "Phaser" in the brief is a design note, not an engine switch.
+  spacePortal: {
+    enabled: true,
+    cubeWave: queryInt('portalCubeWave') ?? 40, // debug: ?portalCubeWave=N  or ?startWave=40
+    spaceStartWave: 41,
+    spaceEndWave: 50,
+    // green cube portal trigger (idle/float animation from green-cube-sprite-sheet frames)
+    cube: {
+      scale: 0.34,              // sheet frames ~560 px -> drawn ~190 px
+      frameSeconds: 0.12,
+      spawnOffset: [160, 260],
+      pickupRadius: 110,
+      hint: 'ENTER SPACE PORTAL',
+      bobAmp: 14,
+    },
+    zapSeconds: 1.35,           // full-screen zap transition duration
+    // free-flight bounds (player anchor ≈ feet / draw pivot)
+    flight: {
+      speed: 440,
+      minX: 90,
+      maxX: 1582,
+      minY: 210,
+      maxY: 820,
+    },
+    scale: 0.70,                // jetpack frames drawn at 70%
+    windup: 0.10,
+    shootPoseSeconds: 0.22,
+    moveFrameSeconds: 0.14,     // glide/surge alternate while thrusting
+    // reuse ray-gun green laser tiers (Short / Medium / Long) — no spray cans in space
+    useRayGunTiers: true,
+    instruction: 'ARROWS MOVE - PRESS [1] TO FIRE BLASTER.',
+    bannerSeconds: 2.8,
+    parallax: {
+      layer1Speed: 22,          // stars (slow)
+      layer2Speed: 64,          // cosmic objects (faster)
+    },
+    // space waves: drones only (massive swarms). DATA DRONES reuse the same drone sprite + code-drawn red laser.
+    swarm: {
+      countMul: 1.55,
+      maxAlive: 26,
+      spawnIntervalMul: 0.72,
+      speedMul: 1.12,
+    },
+    dataDrone: {
+      // no separate art was supplied — derive from enemies/drones.png + red beam VFX drawn in code
+      spawnChance: 0.32,        // share of space drone spawns that are DATA DRONES
+      points: 10,               // same as DRONES (counts on HUD SPRAYED: DRONES)
+      hp: 3,
+      speed: 150,
+      damage: 0,                // laser stuns; body contact still hurts via contactDamage
+      contactDamage: 10,
+      scale: 0.78,
+      minAltitude: 180,
+      maxAltitude: 720,
+      laserCooldown: [1.2, 2.2],
+      laserCharge: 0.35,        // telegraph before the beam fires
+      laserRange: 640,
+      laserSpeed: 820,
+      laserHitRadius: 22,
+      stunSeconds: 1.4,         // player cannot move or fire while stunned
+      stunInvuln: 0.35,         // brief invuln after stun so one beam does not re-chain instantly
+    },
   },
 
   audio: { enabled: true, volume: 0.12 },

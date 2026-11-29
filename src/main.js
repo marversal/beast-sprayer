@@ -89,10 +89,26 @@ async function boot() {
     setText('wave', $('hud-wave'), pad(game.wave));
     setText('can', $('hud-can'), pad(game.gold.gold_can));
     setText('mask', $('hud-mask'), pad(game.gold.gold_mask));
-    if (cache.weapon !== game.weapon) {
-      cache.weapon = game.weapon;
-      $('hud-fire-txt').parentElement.classList.toggle('tight', game.weapon === 'ray');
-      $('hud-fire-txt').textContent = game.weapon === 'ray' ? CONFIG.rayGun.instruction.replace('PRESS [1] ', '') : 'TO SPRAY.';
+    const fireKey = game.inSpace ? 'space' : game.weapon;
+    if (cache.weapon !== fireKey) {
+      cache.weapon = fireKey;
+      const tight = fireKey === 'ray' || fireKey === 'space';
+      $('hud-controls').classList.toggle('tight', tight);
+      if (fireKey === 'space') {
+        $('hud-move-txt').innerHTML = 'ARROWS MOVE - PRESS';
+        $('hud-fire-txt').textContent = 'TO FIRE BLASTER.';
+      } else if (fireKey === 'ray') {
+        $('hud-move-txt').innerHTML = 'LEFT AND RIGHT&nbsp;<i class="tri l"></i>&nbsp;<i class="tri r"></i>&nbsp;KEYS - PRESS';
+        $('hud-fire-txt').textContent = CONFIG.rayGun.instruction.replace('PRESS [1] ', '');
+      } else {
+        $('hud-move-txt').innerHTML = 'LEFT AND RIGHT&nbsp;<i class="tri l"></i>&nbsp;<i class="tri r"></i>&nbsp;KEYS - PRESS';
+        $('hud-fire-txt').textContent = 'TO SPRAY.';
+      }
+    }
+    if (cache.dim !== game.dimension) {
+      cache.dim = game.dimension;
+      $('hud').classList.toggle('space-dim', game.inSpace);
+      document.getElementById('stage')?.classList.toggle('space-dim', game.inSpace);
     }
     setText('bomb', $('hud-bomb'), pad(game.smartBombs));
     const pending = game.pickups.some((pk) => pk.kind === 'smart_bomb');
@@ -150,6 +166,8 @@ async function boot() {
   const syncInput = () => {
     game.input.left = down.has('ArrowLeft') || down.has('KeyA') || touch.left;
     game.input.right = down.has('ArrowRight') || down.has('KeyD') || touch.right;
+    game.input.up = down.has('ArrowUp') || down.has('KeyW');
+    game.input.down = down.has('ArrowDown') || down.has('KeyS');
     game.input.spray = down.has('Digit1') || down.has('Numpad1') || down.has('Space') || touch.spray;
   };
   const touch = { left: false, right: false, spray: false };

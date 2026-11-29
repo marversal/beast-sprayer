@@ -109,3 +109,47 @@ Source: `source_assets/raygun_sprite_sheet_clean.png` (1536x1024 RGBA; a supplie
 
 **Decisions and HUD.** (1) The sheet's caption says BEAST #5167; that was a typo. The in-game IDs stay **#5761** (bear) and **#541** (white-horned), configurable in `manifest.json`. (2) The sheet's "RAY GUN Collectable" is implemented as a pickup: at wave 18 the gold gun *Point* sprite spawns near the player (pulse / glow, hint `GRAB THE RAY GUN!`), stays until collected, and picking it up equips the ray gun until REPLAY (config: `CONFIG.rayGun.pickup`). (3) The annotated HUD samples show `WAVE 00`, `SPRAYED: BOTS/DRONES/COPS/DOGS/FENTS/HEROS`, `GOLD:` counters and `PRESS [1] TO SPRAY.`; the live HUD matches (WAVE 00 label, the 6 counters, 2 gold counters, REPLAY, HEALTH). Differences: the live HUD also has the `BOMB:` counter (smart bomb) and, after the ray gun is picked up, the instruction line reads `PRESS [1] TO FIRE RAY GUN.`
 <!-- RAYGUN-END -->
+
+## 7. Space Portal (waves 40–50) - `public/assets/sprites/space/` + space backgrounds
+
+Source copies live in `source_assets/space_portal/` (from the Project store `internal/space-portal-source/`). Extraction: `python3 tools/extract_space_portal.py` → `src/spaceFrames.json`, `tools/space_portal_report.json`. Engine stays **Vite + HTML5 canvas** (the brief's "Phaser" note is design-only).
+
+### Source files
+
+| File | Size | Use |
+|---|---|---|
+| `beast-spaceportal-ref.png` | 1355x941 | Jetpack Beasts sheet, 2 rows × 4 frames (Glide, Surge A, Surge B, Shoot); black bg keyed to alpha |
+| `green-cube-sprite-sheet.png` | 1536x1024 | 2×2 animated green cube / portal trigger (real alpha) |
+| `green-cube-3d.png` | 1254x1254 | Concept reference only (not shipped) |
+| `layer1-deep-space-stars.png` | 2574x1437 | Parallax Layer 1 (stars, slow) → `backgrounds/space_layer1.png` 1672x941 |
+| `layer2-cosmic-objects.png` | 2579x1597 | Parallax Layer 2 (cosmic objects, faster) → `backgrounds/space_layer2.png` 1672x941 |
+| `neon-pixel-space-shooter-hud.png` | 1672x941 | Space HUD / backdrop visual reference (DOM HUD stays separate from canvas parallax) |
+| `fix-hud.png` | 2072x196 | Annotated crop of SPRAYED bar clipping at 3-digit counters |
+
+### Frame mapping (Beasts)
+
+Sheet columns: **Glide | Surge A | Surge B | Shoot**. Shipped poses: **Glide → Surge → Shoot** (3 frames).
+
+**Surge choice: Surge A (column 2).** Clearer intermediate forward lean than Surge B; Surge B is **not shipped**. See `tools/space_portal_report.json` (`surge_choice`).
+
+Left-facing `*_left.png` mirrors; bear AK/CB eye ovals are pasted back un-mirrored (same approach as ray-gun frames). No spray cans in space — gold blaster only; green laser tiers reuse `raygun/laser_{short,medium,long}.png`.
+
+| File | Pose | Size (w×h) | Notes |
+|---|---|---|---|
+| `bear_glide.png` (+ `_left`) | Glide | 318×384 | BEAST #5761 idle / slow flight |
+| `bear_surge.png` (+ `_left`) | Surge A | 397×311 | windup + move-cycle frame |
+| `bear_shoot.png` (+ `_left`) | Shoot | 393×204 | firing pose |
+| `white_horned_glide.png` (+ `_left`) | Glide | 314×356 | BEAST #541 |
+| `white_horned_surge.png` (+ `_left`) | Surge A | 430×341 | |
+| `white_horned_shoot.png` (+ `_left`) | Shoot | 403×243 | |
+| `cube_f1.png` … `cube_f4.png` | Idle float | 576×436, 592×426, 549×436, 546×407 | 2×2 sheet reading order |
+
+Anchors / muzzle per frame: `src/spaceFrames.json`.
+
+### DATA DRONES (no separate art supplied)
+
+Space waves spawn **drones only** (massive swarms from the existing `enemies/drones.png` collection). **DATA DRONES** reuse that same drone sprite (cyan rim + red charge flash in code) and fire a **code-drawn red laser beam**. On hit: player is **stunned** for `CONFIG.spacePortal.dataDrone.stunSeconds` (1.4 s) — cannot move or fire; brief `stunInvuln` (0.35 s) prevents instant re-chain. Body contact still deals normal drone contact damage. DATA DRONE kills count on the HUD `SPRAYED: DRONES` counter (same points).
+
+### HUD note (Part A)
+
+The SPRAYED bar panel was widened to **1172px** (from 1130) with `.sprayed-bar` padding + tighter separators so strings like `SPRAYED: BOTS 252 | DRONES 264 | COPS 145 | DOGS 232 | FENTS: 320 | HEROS 39` fit without clipping. Sprite / world / player scales were not changed.
