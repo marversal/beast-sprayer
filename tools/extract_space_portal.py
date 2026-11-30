@@ -196,7 +196,12 @@ def ellipse_mask(w, h):
 
 
 def extract_beasts():
-    im = Image.open(SRC / 'beast-spaceportal-ref.png').convert('RGBA')
+    # Prefer the updated sheet; fall back to the original ref if missing.
+    sheet = SRC / 'Beast_Sprayer_Space_Assets.png'
+    if not sheet.exists():
+        sheet = SRC / 'beast-spaceportal-ref.png'
+    report['beast_sheet'] = sheet.name
+    im = Image.open(sheet).convert('RGBA')
     A = np.array(im)
     r, g, b = A[..., 0].astype(int), A[..., 1].astype(int), A[..., 2].astype(int)
     black = (r < 16) & (g < 16) & (b < 16)

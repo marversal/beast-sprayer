@@ -69,21 +69,13 @@
         <div class="credit"><span>CONCEPT: MARGOOSE - CODE: MARVERSAL [AKCB 2026]</span></div>
       </div>
 
-      <!-- ===================== Splash / menu ===================== -->
+      <!-- ===================== Splash / menu (SPLASH2 full-bleed art + live hit targets) ===================== -->
       <div id="splash">
-        <img class="decal" src="assets/ui/splash_green_3.png" style="left:-70px;top:-40px;width:520px" alt="" />
-        <img class="decal" src="assets/ui/splash_green_2.png" style="left:1270px;top:-30px;width:480px" alt="" />
-        <img class="decal" src="assets/ui/splash_green_1.png" style="left:420px;top:-30px;width:830px" alt="" />
-        <div class="title" data-text="Beast Sprayer"><span>Beast Sprayer</span></div>
-        <div class="tagline"><span>SPRAYING DEM HATERS DAILY</span></div>
-
-        <img class="decal" src="assets/ui/splash_green_3.png" style="left:560px;top:190px;width:560px;opacity:.95" alt="" />
-        <div class="select-head"><span>SELECT BEAST</span></div>
-
-        <div id="frames"></div>
-
-        <img class="decal" src="assets/ui/splash_green_2.png" style="left:470px;top:760px;width:760px" alt="" />
-        <button id="btn-start" class="start-btn"><span>PRESS START</span></button>
+        <img id="splash-bg" class="splash-bg" src="assets/ui/splash2.png" alt="Beast Sprayer" />
+        <!-- SELECT BEAST is painted in the splash art; this is an accessibility/label overlay -->
+        <div class="select-head splash2-select" aria-hidden="true"><span>SELECT BEAST</span></div>
+        <div id="frames" class="splash2-frames"></div>
+        <button id="btn-start" class="start-btn splash2-start" aria-label="Press Start"><span>PRESS START</span></button>
         <div class="splash-hint">&larr; &rarr; SELECT &nbsp;|&nbsp; ENTER / SPACE / CLICK START &nbsp;|&nbsp; M = SOUND &nbsp;|&nbsp; P = PAUSE</div>
       </div>
 

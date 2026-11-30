@@ -126,6 +126,7 @@ Confirmed by the user: **bear = #5761**, **white-horned = #541** (as shown on th
 
 ## Other assumptions
 
+- **Splash**: `assets/ui/splash2.png` (from `Beast_Sprayer_SPLASH2.png`) is the full menu backdrop; SELECT BEAST / PRESS START are live overlays on that art. Beast IDs stay **#5761** / **#541**.
 - **Backgrounds**: the gameplay backdrop is the supplied HUD example with the baked-in HUD removed (bottom rows repainted by mirroring the wet pavement, top panels inpainted and re-covered by the live HUD). The splash screen reuses that backdrop because the splash example's own alley differs and its centre is hidden behind UI. The green splash decals are developer-made pixel art. See `ASSET_MANIFEST.md` section 4/5.
 - **Enemy identities** (confirmed): the enemy sheet has no captions; sprites are mapped in reading order to HEROS, FENTS, BOTS, COPS, DOGS, DRONES.
 - The reference sheet's original composite was not available; the 8 supplied files were used individually.
@@ -140,7 +141,7 @@ src/            main.js (UI/input/HUD), game.js (engine), config.js, assets.js, 
                 raygunFrames.json, spaceFrames.json
 public/assets/  sprites/ (raygun/, space/) backgrounds/ (alley + space layers) ui/ manifest.json
 dist/           built static game
-source_assets/  original sheets + smart_bomb + raygun + space_portal/ (incl. DATABOT_drone.png)
+source_assets/  original sheets + smart_bomb + raygun + space_portal/ (SPLASH2, Space_Assets, DATABOT, …)
 tools/          extract_assets.py, extract_smart_bomb.py, extract_raygun.py, extract_space_portal.py,
                 make_splashes.py, browser test / screenshot scripts (playwright)
 ASSET_MANIFEST.md

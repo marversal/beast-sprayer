@@ -118,7 +118,9 @@ Source copies live in `source_assets/space_portal/` (from the Project store `int
 
 | File | Size | Use |
 |---|---|---|
-| `beast-spaceportal-ref.png` | 1355x941 | Jetpack Beasts sheet, 2 rows × 4 frames (Glide, Surge A, Surge B, Shoot); black bg keyed to alpha |
+| `Beast_Sprayer_Space_Assets.png` | 1355x941 | Jetpack Beasts sheet (updated), 2 rows × 4 frames (Glide, Surge A, Surge B, Shoot); black bg keyed to alpha |
+| `beast-spaceportal-ref.png` | 1355x941 | Earlier jetpack sheet (superseded by `Beast_Sprayer_Space_Assets.png`; kept for reference) |
+| `Beast_Sprayer_SPLASH2.png` | 1672x941 | Full-bleed splash / SELECT BEAST menu art → `public/assets/ui/splash2.png` |
 | `green-cube-sprite-sheet.png` | 1536x1024 | 2×2 animated green cube / portal trigger (real alpha) |
 | `DATABOT_drone.png` | 1536x1024 | 2×2 DATA DRONE idle/hover (real alpha); pixel-identical to green-cube sheet, extracted as `databot_f*` |
 | `green-cube-3d.png` | 1254x1254 | Concept reference only (not shipped) |
@@ -160,3 +162,7 @@ Source: `source_assets/space_portal/DATABOT_drone.png` (1536×1024; pixel-identi
 ### HUD note (Part A)
 
 The SPRAYED bar panel was widened to **1172px** (from 1130) with `.sprayed-bar` padding + tighter separators so strings like `SPRAYED: BOTS 252 | DRONES 264 | COPS 145 | DOGS 232 | FENTS: 320 | HEROS 39` fit without clipping. Sprite / world / player scales were not changed.
+
+## 8. Splash 2 menu art
+
+`public/assets/ui/splash2.png` is the full-bleed menu backdrop from `source_assets/space_portal/Beast_Sprayer_SPLASH2.png` (1672×941). Title, tagline, SELECT BEAST, both Beast portraits (**#5761** / **#541**), and PRESS START are painted in the art. Live DOM hit-targets (`#frames` buttons + `#btn-start`) sit over those regions so keyboard/click selection and start still work without redrawing the portraits. Jetpack space frames are re-extracted from `Beast_Sprayer_Space_Assets.png` (Glide → Surge A → Shoot; Surge B not shipped; left flips with bear AK/CB eye fix).

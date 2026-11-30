@@ -2,6 +2,7 @@
  "surge_choice": "Surge A (column 2)",
  "surge_reason": "Clearer intermediate forward lean than Surge B; matches Glide\u2192Surge\u2192Shoot mapping",
  "cube_f1": {
+  "source": "green-cube-sprite-sheet.png",
   "source_bounds": [
    103,
    13,
@@ -26,6 +27,7 @@
   }
  },
  "cube_f2": {
+  "source": "green-cube-sprite-sheet.png",
   "source_bounds": [
    841,
    13,
@@ -50,6 +52,7 @@
   }
  },
  "cube_f3": {
+  "source": "green-cube-sprite-sheet.png",
   "source_bounds": [
    123,
    522,
@@ -74,6 +77,7 @@
   }
  },
  "cube_f4": {
+  "source": "green-cube-sprite-sheet.png",
   "source_bounds": [
    879,
    522,
@@ -107,20 +111,132 @@
   "source": "green-cube-3d.png",
   "note": "concept reference only; shipped frames come from green-cube-sprite-sheet.png"
  },
+ "databot_f1": {
+  "source": "DATABOT_drone.png",
+  "source_bounds": [
+   103,
+   13,
+   679,
+   449
+  ],
+  "size": [
+   576,
+   436
+  ],
+  "pose": "idle_hover",
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.54
+  }
+ },
+ "databot_f2": {
+  "source": "DATABOT_drone.png",
+  "source_bounds": [
+   841,
+   13,
+   1433,
+   439
+  ],
+  "size": [
+   592,
+   426
+  ],
+  "pose": "idle_hover",
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.525
+  }
+ },
+ "databot_f3": {
+  "source": "DATABOT_drone.png",
+  "source_bounds": [
+   123,
+   522,
+   672,
+   958
+  ],
+  "size": [
+   549,
+   436
+  ],
+  "pose": "idle_hover",
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.521
+  }
+ },
+ "databot_f4": {
+  "source": "DATABOT_drone.png",
+  "source_bounds": [
+   879,
+   522,
+   1425,
+   929
+  ],
+  "size": [
+   546,
+   407
+  ],
+  "pose": "idle_hover",
+  "transparency": {
+   "has_alpha_channel": true,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "edge_opaque_px": 0,
+   "transparent_frac": 0.48
+  }
+ },
+ "databot_order": [
+  "databot_f1",
+  "databot_f2",
+  "databot_f3",
+  "databot_f4"
+ ],
+ "data_drones": {
+  "art": "assets/sprites/space/databot_f{1..4}.png from DATABOT_drone.png",
+  "attack": "code-drawn red laser beam VFX",
+  "stun": "on hit: player stunSeconds (see CONFIG.spacePortal.dataDrone)"
+ },
+ "beast_sheet": "Beast_Sprayer_Space_Assets.png",
  "skipped_surge_b": [
   {
    "char": "bear",
    "col": 2,
-   "cx": 839.6947628999858,
-   "cy": 194.93417608505976,
-   "size": 49283
+   "cx": 839.5585702680747,
+   "cy": 195.0278229082047,
+   "size": 49240
   },
   {
    "char": "white_horned",
    "col": 2,
-   "cx": 835.7781695916025,
-   "cy": 666.8812940790552,
-   "size": 48776
+   "cx": 835.7758348537341,
+   "cy": 666.88745618171,
+   "size": 48781
   }
  ],
  "bear_glide": {
@@ -151,7 +267,7 @@
     0
    ],
    "edge_opaque_px": 0,
-   "transparent_frac": 0.609
+   "transparent_frac": 0.61
   },
   "eye_boxes": [
    [
@@ -198,7 +314,7 @@
     0
    ],
    "edge_opaque_px": 0,
-   "transparent_frac": 0.626
+   "transparent_frac": 0.627
   },
   "eye_boxes": [
    [
@@ -245,7 +361,7 @@
     0
    ],
    "edge_opaque_px": 56,
-   "transparent_frac": 0.507
+   "transparent_frac": 0.508
   },
   "eye_boxes": [
    [
@@ -389,111 +505,8 @@
   "note": "parallax Layer 2 (cosmic objects, faster)",
   "method": "nearest-neighbor scale + center crop to 1672x941"
  },
- "data_drones": {
-  "art": "assets/sprites/space/databot_f{1..4}.png from DATABOT_drone.png",
-  "attack": "code-drawn red laser beam VFX",
-  "stun": "on hit: player stunSeconds (see CONFIG.spacePortal.dataDrone)"
- },
  "neon_hud_ref": {
   "source": "neon-pixel-space-shooter-hud.png",
   "note": "visual reference for space HUD / backdrop identity; live HUD remains DOM panels"
- },
- "databot": {
-  "source": "DATABOT_drone.png",
-  "note": "Real DATA DRONE art (2x2 idle/hover). Same pixel content as green-cube-sprite-sheet.png; extracted as databot_f1..f4 for enemy use. Portal cube continues to use cube_f*. Red laser stun VFX still code-drawn.",
-  "frames": {
-   "databot_f1": {
-    "source": "DATABOT_drone.png",
-    "source_bounds": [
-     103,
-     13,
-     679,
-     449
-    ],
-    "size": [
-     576,
-     436
-    ],
-    "pose": "idle_hover",
-    "transparency": {
-     "corner_alpha": [
-      0,
-      0,
-      0,
-      0
-     ],
-     "transparent_frac": 0.54
-    }
-   },
-   "databot_f2": {
-    "source": "DATABOT_drone.png",
-    "source_bounds": [
-     841,
-     13,
-     1433,
-     439
-    ],
-    "size": [
-     592,
-     426
-    ],
-    "pose": "idle_hover",
-    "transparency": {
-     "corner_alpha": [
-      0,
-      0,
-      0,
-      0
-     ],
-     "transparent_frac": 0.525
-    }
-   },
-   "databot_f3": {
-    "source": "DATABOT_drone.png",
-    "source_bounds": [
-     123,
-     522,
-     672,
-     958
-    ],
-    "size": [
-     549,
-     436
-    ],
-    "pose": "idle_hover",
-    "transparency": {
-     "corner_alpha": [
-      0,
-      0,
-      0,
-      0
-     ],
-     "transparent_frac": 0.521
-    }
-   },
-   "databot_f4": {
-    "source": "DATABOT_drone.png",
-    "source_bounds": [
-     879,
-     522,
-     1425,
-     929
-    ],
-    "size": [
-     546,
-     407
-    ],
-    "pose": "idle_hover",
-    "transparency": {
-     "corner_alpha": [
-      0,
-      0,
-      0,
-      0
-     ],
-     "transparent_frac": 0.48
-    }
-   }
-  }
  }
 }

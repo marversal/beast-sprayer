@@ -24,18 +24,18 @@ async function boot() {
   fit();
 
   // ------------------------------------------------------------------ splash
+  // SPLASH2 art already paints title, SELECT BEAST, both portraits (#5761 / #541), and PRESS START.
+  // Frames + start button are transparent hit-targets aligned to that art (IDs stay #5761 / #541).
   const frames = $('frames');
   const frameEls = {};
-  const xs = [418, 894];
+  const xs = [418, 890]; // over the baked left/right beast panels in splash2.png
   A.characters.forEach((ch, i) => {
     const b = document.createElement('button');
     b.className = 'frame';
-    b.style.left = (xs[i] ?? 418 + i * 476) + 'px';
+    b.style.left = (xs[i] ?? 418 + i * 472) + 'px';
     b.dataset.key = ch.key;
-    b.innerHTML = `<div class="inner">
-        <img class="bgsplash" src="${url('assets/ui/splash_green_' + (i === 0 ? 2 : 3) + '.png')}" alt="" />
-        <div class="portrait" style="background-image:url(${url(ch.sprite)})"></div>
-      </div><span class="sel-mark">&#9660;</span><span class="pill">BEAST #<span class="cid">${ch.id}</span></span>`;
+    b.setAttribute('aria-label', `Select Beast #${ch.id}`);
+    b.innerHTML = `<span class="sel-mark">&#9660;</span>`;
     b.addEventListener('click', () => {
       sfx.unlock();
       if (game.charKey === ch.key && b.classList.contains('sel') && b.dataset.armed === '1') startGame();
