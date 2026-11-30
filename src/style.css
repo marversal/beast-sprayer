@@ -120,20 +120,31 @@ img { image-rendering: pixelated; }
 }
 .frame.sel .sel-mark { display: block; }
 
+/* Hit target only — no geometric box. Soft glow is on the letter overlay image. */
 .start-btn.splash2-start {
   position: absolute; left: 520px; top: 758px; width: 632px; height: 118px; padding: 0; border: 0; cursor: pointer;
   background: transparent; font-family: inherit; clip-path: none; z-index: 3;
-  animation: pulse 1.1s ease-in-out infinite;
+  box-shadow: none; outline: none; animation: none; filter: none;
 }
 .start-btn.splash2-start span {
   display: block; width: 100%; height: 100%; background: transparent; color: transparent;
   font-size: 0; text-shadow: none; clip-path: none;
 }
-.start-btn.splash2-start:hover {
-  box-shadow: inset 0 0 0 4px rgba(244, 255, 26, 0.55), 0 0 18px rgba(255, 47, 214, 0.45);
+.start-btn.splash2-start:hover,
+.start-btn.splash2-start:focus,
+.start-btn.splash2-start:focus-visible {
+  box-shadow: none; outline: none; filter: none;
 }
-.start-btn:focus-visible { outline: none; }
-@keyframes pulse { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px #ff2fd6); } 50% { transform: scale(1.02); filter: drop-shadow(0 0 18px #f4ff1a); } }
+/* Letter-shaped glow over the painted PRESS START (not a rectangular selection box) */
+.splash-press-glow {
+  position: absolute; left: 595px; top: 758px; width: 501px; height: 118px;
+  pointer-events: none; z-index: 2; image-rendering: pixelated;
+  animation: pressGlow 1.15s ease-in-out infinite;
+}
+@keyframes pressGlow {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(244, 255, 26, 0.55)) drop-shadow(0 0 14px rgba(255, 47, 214, 0.35)); opacity: 0.85; }
+  50% { filter: drop-shadow(0 0 12px rgba(244, 255, 26, 0.95)) drop-shadow(0 0 22px rgba(255, 210, 60, 0.55)); opacity: 1; }
+}
 .splash-hint {
   position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-weight: 700; font-size: 18px;
   color: #e9b7ff; letter-spacing: 2px; text-shadow: 0 2px 0 #000, 0 0 8px #000; z-index: 4; pointer-events: none;

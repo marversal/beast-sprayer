@@ -1,94 +1,94 @@
 {
- "cube_f1": {
-  "w": 576,
-  "h": 436
- },
- "cube_f2": {
-  "w": 592,
-  "h": 426
- },
- "cube_f3": {
-  "w": 549,
-  "h": 436
- },
- "cube_f4": {
-  "w": 546,
-  "h": 407
- },
- "databot_f1": {
-  "w": 576,
-  "h": 436
- },
- "databot_f2": {
-  "w": 592,
-  "h": 426
- },
- "databot_f3": {
-  "w": 549,
-  "h": 436
- },
- "databot_f4": {
-  "w": 546,
-  "h": 407
- },
- "bear_glide": {
-  "w": 318,
-  "h": 384,
-  "ax": 111.0,
-  "fy": 381,
-  "mx": 315.0,
-  "my": 221.0,
-  "ax_left": 207.0,
-  "mx_left": 3.0
- },
- "bear_surge": {
-  "w": 397,
-  "h": 311,
-  "ax": 248.0,
-  "fy": 308,
-  "mx": 394.0,
-  "my": 148.4,
-  "ax_left": 149.0,
-  "mx_left": 3.0
- },
- "bear_shoot": {
-  "w": 393,
-  "h": 204,
-  "ax": 199.0,
-  "fy": 201,
-  "mx": 392.0,
-  "my": 115.3,
-  "ax_left": 194.0,
-  "mx_left": 1.0
- },
- "white_horned_glide": {
-  "w": 314,
-  "h": 356,
-  "ax": 38.5,
-  "fy": 353,
-  "mx": 311.0,
-  "my": 138.5,
-  "ax_left": 275.5,
-  "mx_left": 3.0
- },
- "white_horned_surge": {
-  "w": 430,
-  "h": 341,
-  "ax": 191.0,
-  "fy": 338,
-  "mx": 427.0,
-  "my": 160.7,
-  "ax_left": 239.0,
-  "mx_left": 3.0
- },
- "white_horned_shoot": {
-  "w": 403,
-  "h": 243,
-  "ax": 255.5,
-  "fy": 240,
-  "mx": 402.0,
-  "my": 172.0,
-  "ax_left": 147.5,
-  "mx_left": 1.0
- }
+  "cube_f1": {
+    "w": 576,
+    "h": 436
+  },
+  "cube_f2": {
+    "w": 592,
+    "h": 426
+  },
+  "cube_f3": {
+    "w": 549,
+    "h": 436
+  },
+  "cube_f4": {
+    "w": 546,
+    "h": 407
+  },
+  "databot_f1": {
+    "w": 576,
+    "h": 436
+  },
+  "databot_f2": {
+    "w": 592,
+    "h": 426
+  },
+  "databot_f3": {
+    "w": 549,
+    "h": 436
+  },
+  "databot_f4": {
+    "w": 546,
+    "h": 407
+  },
+  "bear_right": {
+    "w": 514,
+    "h": 417,
+    "ax": 257.0,
+    "fy": 208.5,
+    "mx": 502.0,
+    "my": 305.0,
+    "view": "right",
+    "character": "bear"
+  },
+  "bear_front": {
+    "w": 424,
+    "h": 427,
+    "ax": 212.0,
+    "fy": 213.5,
+    "mx": 262.0,
+    "my": 281.0,
+    "view": "front",
+    "character": "bear"
+  },
+  "bear_left": {
+    "w": 515,
+    "h": 417,
+    "ax": 257.5,
+    "fy": 208.5,
+    "mx": 11.0,
+    "my": 305.0,
+    "view": "left",
+    "character": "bear"
+  },
+  "white_horned_right": {
+    "w": 516,
+    "h": 414,
+    "ax": 258.0,
+    "fy": 207.0,
+    "mx": 502.0,
+    "my": 301.0,
+    "view": "right",
+    "character": "white_horned"
+  },
+  "white_horned_front": {
+    "w": 425,
+    "h": 415,
+    "ax": 212.5,
+    "fy": 207.5,
+    "mx": 263.0,
+    "my": 274.0,
+    "view": "front",
+    "character": "white_horned"
+  },
+  "white_horned_left": {
+    "w": 514,
+    "h": 414,
+    "ax": 257.0,
+    "fy": 207.0,
+    "mx": 12.0,
+    "my": 300.0,
+    "view": "left",
+    "character": "white_horned"
+  }
 }

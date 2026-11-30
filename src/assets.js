@@ -75,11 +75,10 @@ export async function loadAssets() {
     reg('space:cube_f' + i, `assets/sprites/space/cube_f${i}.png`);
     reg('space:databot_f' + i, `assets/sprites/space/databot_f${i}.png`);
   }
+  // Beast Speeders: dedicated right / front / left views (no mirrored _left files)
   for (const ch of ['bear', 'white_horned']) {
-    for (const pose of ['glide', 'surge', 'shoot']) {
-      const name = `${ch}_${pose}`;
-      reg('sp:' + name, `assets/sprites/space/${name}.png`);
-      reg('sp:' + name + '_left', `assets/sprites/space/${name}_left.png`);
+    for (const view of ['right', 'front', 'left']) {
+      reg('sp:' + ch + '_' + view, `assets/sprites/space/${ch}_${view}.png`);
     }
   }
   await Promise.all(jobs);

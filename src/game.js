@@ -183,16 +183,23 @@ export class Game {
     return { f, img: this.A.img['rg:' + name + (left ? '_left' : '')], ax: left ? f.ax_left : f.ax, mx: left ? f.mx_left : f.mx };
   }
 
-  /** jetpack + gold blaster frames (glide | surge | shoot) for the space dimension */
-  spaceFrame(pose) {
-    const key = { glide: 'glide', surge: 'surge', shoot: 'shoot', still: 'glide' }[pose] || 'glide';
-    const name = `${this.char.key}_${key}`;
+  /**
+   * Beast Speeder view for the space dimension.
+   * Sheet has dedicated right / front / left art (no mirrored _left files).
+   * Front when flight is mostly vertical; otherwise last horizontal face.
+   */
+  spaceView() {
+    const p = this.player;
+    const ax = Math.abs(p.vx), ay = Math.abs(p.vy);
+    if (ay > ax * 1.15 && ay > 1) return 'front';
+    return p.face < 0 ? 'left' : 'right';
+  }
+
+  spaceFrame(view = null) {
+    const v = view || this.spaceView();
+    const name = `${this.char.key}_${v}`;
     const f = this.A.spaceFrames[name];
-    const left = this.player.face < 0;
-    return {
-      f, img: this.A.img['sp:' + name + (left ? '_left' : '')],
-      ax: left ? f.ax_left : f.ax, mx: left ? f.mx_left : f.mx,
-    };
+    return { f, img: this.A.img['sp:' + name], ax: f.ax, mx: f.mx, view: v };
   }
 
   rayPose() {
@@ -201,14 +208,6 @@ export class Game {
     if (p.shootPose > 0) return 'shoot';
     if (p.vx) return Math.floor(this.time / CONFIG.rayGun.runFrameSeconds) % 2 ? 'run2' : 'run';
     return 'still';
-  }
-
-  spacePose() {
-    const p = this.player;
-    if (p.windup > 0) return 'surge';
-    if (p.shootPose > 0) return 'shoot';
-    if (p.vx || p.vy) return Math.floor(this.time / CONFIG.spacePortal.moveFrameSeconds) % 2 ? 'surge' : 'glide';
-    return 'glide';
   }
 
   rayPickupActive() { return this.pickups.some((pk) => pk.kind === 'ray_gun'); }
@@ -263,11 +262,12 @@ export class Game {
     const p = this.player;
     const bob = this.bobOffset();
     if (this.inSpace) {
-      const { f } = this.spaceFrame('shoot');
+      // Speeder left/right/front art already place the muzzle; do not face-flip the offset.
+      const { f } = this.spaceFrame();
       const rs = CONFIG.spacePortal.scale;
       return {
-        x: p.x + p.face * (f.mx - f.ax) * rs - p.face * p.recoil * 4,
-        y: p.y - (f.fy - f.my) * rs + bob * 0.35,
+        x: p.x + (f.mx - f.ax) * rs - p.face * p.recoil * 4,
+        y: p.y + (f.my - f.fy) * rs + bob * 0.35,
       };
     }
     if (this.weapon === 'ray') {
@@ -289,8 +289,7 @@ export class Game {
 
   playerBodyY() {
     if (this.inSpace) {
-      const { f } = this.spaceFrame(this.spacePose());
-      return this.player.y - f.fy * CONFIG.spacePortal.scale * 0.45;
+      return this.player.y;
     }
     return CONFIG.player.groundY - CONFIG.player.bodyHeight * 0.6;
   }
@@ -1198,13 +1197,12 @@ export class Game {
   drawPlayerSpace(g) {
     const p = this.player;
     const rs = CONFIG.spacePortal.scale;
-    const pose = this.spacePose();
-    const { f, img, ax } = this.spaceFrame(pose);
+    const { f, img, ax } = this.spaceFrame();
     const w = img.width * rs;
     if ((p.invuln > 0 || p.stun > 0) && Math.floor(this.time * 18) % 2 === 0 && this.mode === 'playing') return;
     if (this.aura > 0) {
       const a = Math.min(1, this.aura);
-      const cy = p.y - f.fy * rs * 0.5;
+      const cy = p.y;
       const grd = g.createRadialGradient(p.x, cy, 20, p.x, cy, 190);
       grd.addColorStop(0, `rgba(255,214,60,${0.5 * a})`);
       grd.addColorStop(1, 'rgba(255,214,60,0)');
@@ -1212,7 +1210,7 @@ export class Game {
       g.fillRect(p.x - 200, cy - 200, 400, 400);
     }
     if (p.stun > 0) {
-      const cy = p.y - f.fy * rs * 0.5;
+      const cy = p.y;
       const grd = g.createRadialGradient(p.x, cy, 10, p.x, cy, 140);
       grd.addColorStop(0, 'rgba(255,40,80,0.45)');
       grd.addColorStop(1, 'rgba(255,40,80,0)');
@@ -1232,9 +1230,13 @@ export class Game {
   drawSurgeGlow(g, t, space = false) {
     const p = this.player;
     const rs = space ? CONFIG.spacePortal.scale : CONFIG.rayGun.scale;
-    const { f } = space ? this.spaceFrame('surge') : this.rayFrame('surge');
-    const mx = p.x + p.face * (f.mx - f.ax) * rs;
-    const my = (space ? p.y : CONFIG.player.groundY) - (f.fy - f.my) * rs + this.bobOffset() * (space ? 0.35 : 1);
+    const { f } = space ? this.spaceFrame() : this.rayFrame('surge');
+    const mx = space
+      ? p.x + (f.mx - f.ax) * rs
+      : p.x + p.face * (f.mx - f.ax) * rs;
+    const my = space
+      ? p.y + (f.my - f.fy) * rs + this.bobOffset() * 0.35
+      : CONFIG.player.groundY - (f.fy - f.my) * rs + this.bobOffset();
     const r = 26 + t * 54;
     const grd = g.createRadialGradient(mx, my, 2, mx, my, r);
     grd.addColorStop(0, 'rgba(255,255,220,0.95)');

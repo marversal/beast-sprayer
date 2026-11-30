@@ -169,7 +169,7 @@ export const CONFIG = {
   },
 
   // SPACE PORTAL (waves 40–50). Wave 40 (alley) spawns a green-cube trigger; touching it zaps the Beast
-  // into the space dimension for waves 41–50 (free flight, jetpack + gold blaster, drone swarms + data drones).
+  // into the space dimension for waves 41–50 (free flight, Beast Speeders + gold blaster, drone swarms + data drones).
   // Vite + HTML5 canvas only — "Phaser" in the brief is a design note, not an engine switch.
   spacePortal: {
     enabled: true,
@@ -194,11 +194,12 @@ export const CONFIG = {
       minY: 210,
       maxY: 820,
     },
-    scale: 0.70,                // jetpack frames drawn at 70%
+    scale: 0.48,                // speeder frames ~500 px wide -> drawn ~240 px
     windup: 0.10,
     shootPoseSeconds: 0.22,
-    moveFrameSeconds: 0.14,     // glide/surge alternate while thrusting
-    // reuse ray-gun green laser tiers (Short / Medium / Long) — no spray cans in space
+    moveFrameSeconds: 0.14,     // (legacy; speeder views are facing-based, not glide/surge)
+    // Speeder views: right (3/4) | front | left (3/4). Front when mostly vertical flight.
+    // reuse ray-gun green laser tiers (Short / Medium / Long) — no spray cans / no beam on speeder sheet
     useRayGunTiers: true,
     instruction: 'ARROWS MOVE - PRESS [1] TO FIRE BLASTER.',
     bannerSeconds: 2.8,
