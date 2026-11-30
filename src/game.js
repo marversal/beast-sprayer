@@ -1077,15 +1077,17 @@ export class Game {
 
   drawSpaceBackground(g) {
     const A = this.A;
-    const x1 = -((this.parallax.x1 % W) + W) % W;
-    const x2 = -((this.parallax.x2 % W) + W) % W;
+    // Floor scroll offsets and overlap tiles by 1px — float drawImage abutments
+    // otherwise leave a 1px hairline (black canvas showing through) at the join.
+    const x1 = Math.floor(-((this.parallax.x1 % W) + W) % W);
+    const x2 = Math.floor(-((this.parallax.x2 % W) + W) % W);
     // Layer 1 — deep space stars (slow)
     g.drawImage(A.img['bg:space1'], x1, 0, W, H);
-    g.drawImage(A.img['bg:space1'], x1 + W, 0, W, H);
+    g.drawImage(A.img['bg:space1'], x1 + W - 1, 0, W, H);
     // Layer 2 — cosmic objects (faster)
     g.globalAlpha = 0.92;
     g.drawImage(A.img['bg:space2'], x2, 0, W, H);
-    g.drawImage(A.img['bg:space2'], x2 + W, 0, W, H);
+    g.drawImage(A.img['bg:space2'], x2 + W - 1, 0, W, H);
     g.globalAlpha = 1;
   }
 

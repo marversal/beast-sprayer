@@ -342,6 +342,34 @@ def extract_beasts():
 
 
 # --------------------------------------------------------------------------- backgrounds
+def _strip_edge_black_cols(arr: np.ndarray, thr: int = 8, min_frac: float = 0.85) -> np.ndarray:
+    """Drop leading/trailing near-black columns (source pad) so wrap tiles don't flash a seam."""
+    h, w, _ = arr.shape
+    def is_black(x: int) -> bool:
+        c = arr[:, x, :3]
+        return float(((c[:, 0] < thr) & (c[:, 1] < thr) & (c[:, 2] < thr)).mean()) >= min_frac
+    x0, x1 = 0, w
+    while x0 < x1 and is_black(x0):
+        x0 += 1
+    while x1 > x0 and is_black(x1 - 1):
+        x1 -= 1
+    return arr if (x0 == 0 and x1 == w) else arr[:, x0:x1].copy()
+
+
+def _make_seamless_x(arr: np.ndarray, blend: int = 72) -> np.ndarray:
+    """Crossfade the right edge into the left edge so horizontal wrap is seamless."""
+    h, w, _ = arr.shape
+    out = arr.astype(np.float32).copy()
+    b = max(8, min(blend, w // 4))
+    for i in range(b):
+        t = (i + 1) / (b + 1)  # toward 1 at the rightmost pixel
+        # right strip fades toward matching left strip (tile neighbour)
+        out[:, w - b + i] = (1.0 - t) * out[:, w - b + i] + t * out[:, i]
+    out = np.clip(out, 0, 255).astype(np.uint8)
+    out[..., 3] = 255
+    return out
+
+
 def extract_backgrounds():
     for src_name, out_name, note in (
         ('layer1-deep-space-stars.png', 'space_layer1.png', 'parallax Layer 1 (stars, slow)'),
@@ -357,13 +385,24 @@ def extract_backgrounds():
         left = (nw - tw) // 2
         top = (nh - th) // 2
         cropped = resized.crop((left, top, left + tw, top + th))
-        cropped.save(OUT_BG / out_name, optimize=True)
+        arr = np.array(cropped)
+        # Layer 2 source has a black right pad that becomes a vertical seam when tiled.
+        # Strip edge pads, re-letterbox to stage size, then wrap-blend for seamless scroll.
+        stripped = _strip_edge_black_cols(arr)
+        if stripped.shape[1] != tw:
+            # scale width back to stage (height already th)
+            tmp = Image.fromarray(stripped).resize((tw, th), Image.Resampling.NEAREST)
+            arr = np.array(tmp)
+        else:
+            arr = stripped
+        arr = _make_seamless_x(arr, blend=72 if 'layer2' in out_name else 48)
+        Image.fromarray(arr).save(OUT_BG / out_name, optimize=True)
         report[out_name] = {
             'source': src_name,
             'source_size': [sw, sh],
             'size': [tw, th],
             'note': note,
-            'method': 'nearest-neighbor scale + center crop to 1672x941',
+            'method': 'nearest-neighbor scale + center crop to 1672x941; strip black edge pads; horizontal wrap-blend for seamless parallax tile',
         }
         print(out_name, [tw, th], note)
 

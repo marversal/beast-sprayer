@@ -125,8 +125,8 @@ Source copies live in `source_assets/space_portal/` (from the Project store `int
 | `green-cube-sprite-sheet.png` | 1536x1024 | 2×2 animated green cube / portal trigger (real alpha) |
 | `DATABOT_drone.png` | 1536x1024 | 2×2 DATA DRONE idle/hover (real alpha); pixel-identical to green-cube sheet, extracted as `databot_f*` |
 | `green-cube-3d.png` | 1254x1254 | Concept reference only (not shipped) |
-| `layer1-deep-space-stars.png` | 2574x1437 | Parallax Layer 1 (stars, slow) → `backgrounds/space_layer1.png` 1672x941 |
-| `layer2-cosmic-objects.png` | 2579x1597 | Parallax Layer 2 (cosmic objects, faster) → `backgrounds/space_layer2.png` 1672x941 |
+| `layer1-deep-space-stars.png` | 2574x1437 | Parallax Layer 1 (stars, slow) → `backgrounds/space_layer1.png` 1672x941 (wrap-blend; draw tiles overlap 1px) |
+| `layer2-cosmic-objects.png` | 2579x1597 | Parallax Layer 2 (cosmic objects, faster) → `backgrounds/space_layer2.png` 1672x941; source had a black right pad that tiled as a vertical seam — strip pad + wrap-blend; canvas tiles floor-scroll + 1px overlap |
 | `neon-pixel-space-shooter-hud.png` | 1672x941 | Space HUD / backdrop visual reference (DOM HUD stays separate from canvas parallax) |
 | `fix-hud.png` | 2072x196 | Annotated crop of SPRAYED bar clipping at 3-digit counters |
 
