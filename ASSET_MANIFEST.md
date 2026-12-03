@@ -110,7 +110,7 @@ Source: `source_assets/raygun_sprite_sheet_clean.png` (1536x1024 RGBA; pixel-ide
 **Decisions and HUD.** (1) The sheet's caption says BEAST #5167; that was a typo. The in-game IDs stay **#5761** (bear) and **#541** (white-horned), configurable in `manifest.json`. (2) The sheet's "RAY GUN Collectable" is implemented as a pickup: at wave 18 the gold gun *Point* sprite spawns near the player (pulse / glow, hint `GRAB THE RAY GUN!`), stays until collected, and picking it up equips the ray gun until REPLAY (config: `CONFIG.rayGun.pickup`). (3) The annotated HUD samples show `WAVE 00`, `SPRAYED: BOTS/DRONES/COPS/DOGS/FENTS/HEROS`, `GOLD:` counters and `PRESS [1] TO SPRAY.`; the live HUD matches (WAVE 00 label, the 6 counters, 2 gold counters, REPLAY, HEALTH). Differences: the live HUD also has the `BOMB:` counter (smart bomb) and, after the ray gun is picked up, the instruction line reads `PRESS [1] TO FIRE RAY GUN.`
 <!-- RAYGUN-END -->
 
-## 7. Space Portal (waves 40–50) - `public/assets/sprites/space/` + space backgrounds
+## 7. Space Portal (waves 21–24) - `public/assets/sprites/space/` + space backgrounds
 
 Source copies live in `source_assets/space_portal/` (from the Project store `internal/space-portal-source/`). Speeder extraction: `python3 tools/extract_speeders.py` → `src/spaceFrames.json` (cube/databot via `tools/extract_space_portal.py`). Engine stays **Vite + HTML5 canvas** (the brief's "Phaser" note is design-only).
 
@@ -148,15 +148,9 @@ Extraction uses the sheet's **real alpha** (no black-key — dark body paint wou
 
 Anchors / muzzle per frame: `src/spaceFrames.json`.
 
-### DATA DRONES — `databot_f{1..4}.png` from `DATABOT_drone.png`
+### Space drones (replaced) — see §9
 
-Space waves spawn **drones only** (massive swarms from the existing `enemies/drones.png` collection) plus **DATA DRONES** that use the real green DATABOT sheet:
-
-| File | Size (w×h) | Notes |
-|---|---|---|
-| `databot_f1.png` … `databot_f4.png` | 576×436, 592×426, 549×436, 546×407 | 2×2 idle/hover cycle; black bg keyed to real alpha |
-
-Source: `source_assets/space_portal/DATABOT_drone.png` (1536×1024; pixel-identical to `green-cube-sprite-sheet.png`, extracted under the `databot_f*` names so portal-cube and DATA DRONE assets stay independently addressable). Drawn at `CONFIG.spacePortal.dataDrone.scale` (0.26). Red laser stun attack remains **code-drawn**. On hit: player is **stunned** for `stunSeconds` (1.4 s) — cannot move or fire; brief `stunInvuln` (0.35 s) prevents instant re-chain. Body contact still deals contact damage. Kills count on HUD `SPRAYED: DRONES`.
+Space waves still spawn **drones only**. Both prior space drone visuals (alley `enemies/drones.png` swarm + green DATABOT frames) are **replaced** for Space Portal by `Beast_Sprayer_drones.png` extractionsions (§9). Scout drones keep the **DATABOT stun-laser behaviour** (code-drawn red beam, `stunSeconds` 1.4). Legacy `databot_f*` PNGs may remain on disk from older builds but are no longer loaded by `assets.js`.
 
 ### HUD note (Part A)
 
@@ -165,3 +159,30 @@ The SPRAYED bar panel was widened to **1172px** (from 1130) with `.sprayed-bar` 
 ## 8. Splash 2 menu art
 
 `public/assets/ui/splash2.png` is the full-bleed menu backdrop from `source_assets/space_portal/Beast_Sprayer_SPLASH2.png` (1672×941). Title, tagline, SELECT BEAST, both Beast portraits (**#5761** / **#541**), and PRESS START are painted in the art. Live DOM hit-targets (`#frames` buttons + `#btn-start`) sit over those regions so keyboard/click selection and start still work without redrawing the portraits. **PRESS START** uses a transparent hit-target (no yellow rectangular outline / box-shadow / pulse filter). Soft glow is a letter-shaped overlay (`assets/ui/splash_press_start_glow.png`) animated with `drop-shadow` only — not a geometric selection rect. Space player sprites are Beast Speeders from `Beast_Sprayer_Speeders.png` (see §7).
+
+## 9. Space drones (Space Portal 21–24) — `Beast_Sprayer_drones.png`
+
+Source: `source_assets/subway/Beast_Sprayer_drones.png` (1024×682 RGBA). Layout: **2 rows × 3 views** (front | 3/4 | side). Black / near-black keyed to real alpha (`tools/extract_space_drones.py`). Metadata: `src/spaceDroneFrames.json`.
+
+| Row | Kind | Files | Role |
+|---|---|---|---|
+| 0 | Heavy combat | `space_drone_heavy_{front,tq,side}.png` | Swarm fighter (`CONFIG.spacePortal.heavyDrone`) |
+| 1 | Agile scout | `space_drone_scout_{front,tq,side}.png` | Keeps former DATABOT stun-laser (`dataDrone`) |
+
+View pick in `game.js` `spaceDroneView()`: front when close, side when far, `tq` otherwise. `tq`/`side` art faces left (flip when `face > 0`). Alley waves still use `enemies/drones.png`.
+
+## 10. Subway Portal (waves 25–30) — `Beast_Sprayer_HUD3.jpg`
+
+Source: `source_assets/subway/Beast_Sprayer_HUD3.jpg` (1024×576 RGB flat reference). Extraction: `python3 tools/extract_subway.py` → stage-sized 1672×941 layers under `public/assets/backgrounds/`:
+
+| File | Depth | Parallax speed |
+|---|---|---|
+| `subway_layer1_far.png` | ceiling / pipes | 0.10 |
+| `subway_layer2_wall.png` | back tunnel wall | 0.25 |
+| `subway_layer3_train.png` | train car (independent bob + drift) | 0.45 |
+| `subway_layer4_mid.png` | pillars / graffiti walls | 0.65 |
+| `subway_layer5_platform.png` | foreground platform | 1.0 |
+| `subway_full.png` | full composite underlay | (static base) |
+
+JPEG has no alpha; near-black letterbox (luma < 18) keyed transparent. Layers are **best-effort depth-band** splits of a flat plate. HUD remains separate functional DOM UI. `prefers-reduced-motion: reduce` disables parallax scroll. Gameplay: door spawns, platform gold, drones above train, alley-style shooting, continuous HUD/score from prior worlds.
+

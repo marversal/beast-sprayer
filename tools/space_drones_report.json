@@ -1,0 +1,254 @@
+{
+  "source": "source_assets/subway/Beast_Sprayer_drones.png",
+  "source_size": [
+    1024,
+    682
+  ],
+  "layout": "2 rows \u00d7 3 views (front / 3-4 / side); black\u2192alpha",
+  "mapping": {
+    "heavy": "space swarm combat drone (replaces plain enemies/drones.png in Space Portal)",
+    "scout": "agile scout; keeps DATA DRONE / DATABOT stun-laser behaviour"
+  },
+  "sprites": {
+    "space_drone_heavy_front": {
+      "file": "assets/sprites/space/space_drone_heavy_front.png",
+      "kind": "heavy",
+      "view": "front",
+      "cell": [
+        0,
+        0,
+        341,
+        341
+      ],
+      "source_bounds": [
+        9,
+        9,
+        341,
+        341
+      ],
+      "size": [
+        332,
+        332
+      ],
+      "transparency": {
+        "has_alpha_channel": true,
+        "corner_alpha": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "edge_opaque_px": 82,
+        "transparent_frac": 0.655
+      },
+      "anchors": {
+        "w": 332,
+        "h": 332,
+        "ax": 180.3,
+        "fy": 331.0,
+        "mx": 180.3,
+        "my": 169.0
+      }
+    },
+    "space_drone_heavy_tq": {
+      "file": "assets/sprites/space/space_drone_heavy_tq.png",
+      "kind": "heavy",
+      "view": "tq",
+      "cell": [
+        341,
+        0,
+        682,
+        341
+      ],
+      "source_bounds": [
+        341,
+        9,
+        682,
+        341
+      ],
+      "size": [
+        341,
+        332
+      ],
+      "transparency": {
+        "has_alpha_channel": true,
+        "corner_alpha": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "edge_opaque_px": 196,
+        "transparent_frac": 0.686
+      },
+      "anchors": {
+        "w": 341,
+        "h": 332,
+        "ax": 217.4,
+        "fy": 331.0,
+        "mx": 0.0,
+        "my": 117.0
+      }
+    },
+    "space_drone_heavy_side": {
+      "file": "assets/sprites/space/space_drone_heavy_side.png",
+      "kind": "heavy",
+      "view": "side",
+      "cell": [
+        682,
+        0,
+        1024,
+        341
+      ],
+      "source_bounds": [
+        682,
+        8,
+        1007,
+        341
+      ],
+      "size": [
+        325,
+        333
+      ],
+      "transparency": {
+        "has_alpha_channel": true,
+        "corner_alpha": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "edge_opaque_px": 161,
+        "transparent_frac": 0.738
+      },
+      "anchors": {
+        "w": 325,
+        "h": 333,
+        "ax": 191.0,
+        "fy": 332.0,
+        "mx": 0.0,
+        "my": 117.0
+      }
+    },
+    "space_drone_scout_front": {
+      "file": "assets/sprites/space/space_drone_scout_front.png",
+      "kind": "scout",
+      "view": "front",
+      "cell": [
+        0,
+        341,
+        341,
+        682
+      ],
+      "source_bounds": [
+        13,
+        341,
+        341,
+        643
+      ],
+      "size": [
+        328,
+        302
+      ],
+      "transparency": {
+        "has_alpha_channel": true,
+        "corner_alpha": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "edge_opaque_px": 123,
+        "transparent_frac": 0.568
+      },
+      "anchors": {
+        "w": 328,
+        "h": 302,
+        "ax": 178.0,
+        "fy": 292.0,
+        "mx": 178.0,
+        "my": 169.0
+      }
+    },
+    "space_drone_scout_tq": {
+      "file": "assets/sprites/space/space_drone_scout_tq.png",
+      "kind": "scout",
+      "view": "tq",
+      "cell": [
+        341,
+        341,
+        682,
+        682
+      ],
+      "source_bounds": [
+        341,
+        341,
+        682,
+        663
+      ],
+      "size": [
+        341,
+        322
+      ],
+      "transparency": {
+        "has_alpha_channel": true,
+        "corner_alpha": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "edge_opaque_px": 139,
+        "transparent_frac": 0.609
+      },
+      "anchors": {
+        "w": 341,
+        "h": 322,
+        "ax": 194.9,
+        "fy": 312.0,
+        "mx": 0.0,
+        "my": 113.0
+      }
+    },
+    "space_drone_scout_side": {
+      "file": "assets/sprites/space/space_drone_scout_side.png",
+      "kind": "scout",
+      "view": "side",
+      "cell": [
+        682,
+        341,
+        1024,
+        682
+      ],
+      "source_bounds": [
+        682,
+        341,
+        995,
+        670
+      ],
+      "size": [
+        313,
+        329
+      ],
+      "transparency": {
+        "has_alpha_channel": true,
+        "corner_alpha": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "edge_opaque_px": 51,
+        "transparent_frac": 0.643
+      },
+      "anchors": {
+        "w": 313,
+        "h": 329,
+        "ax": 190.9,
+        "fy": 322.0,
+        "mx": 57.0,
+        "my": 268.0
+      }
+    }
+  }
+}

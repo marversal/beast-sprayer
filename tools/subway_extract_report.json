@@ -1,0 +1,181 @@
+{
+  "source": "source_assets/subway/Beast_Sprayer_HUD3.jpg",
+  "source_size": [
+    1024,
+    576
+  ],
+  "content_bounds": [
+    0,
+    75,
+    1024,
+    506
+  ],
+  "note": "Flat JPEG reference \u2014 layers are depth-band best-effort crops; black letterbox keyed to alpha.",
+  "black_alpha": "near-black (luma < 18) \u2192 transparent; soft ramp 18\u201346",
+  "layers": {
+    "subway_layer1_far": {
+      "file": "assets/backgrounds/subway_layer1_far.png",
+      "label": "far ceiling / pipes (speed 0.10)",
+      "source_band_y": [
+        75,
+        195
+      ],
+      "fit": {
+        "scale": 1.6328125,
+        "offset": [
+          0,
+          0
+        ],
+        "fitted": [
+          1672,
+          940
+        ]
+      },
+      "opaque_frac": 0.1455,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "subway_layer2_wall": {
+      "file": "assets/backgrounds/subway_layer2_wall.png",
+      "label": "back tunnel wall (speed 0.25)",
+      "source_band_y": [
+        152,
+        342
+      ],
+      "fit": {
+        "scale": 1.6328125,
+        "offset": [
+          0,
+          0
+        ],
+        "fitted": [
+          1672,
+          940
+        ]
+      },
+      "opaque_frac": 0.3377,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "subway_layer3_train": {
+      "file": "assets/backgrounds/subway_layer3_train.png",
+      "label": "train car \u2014 independent anim (speed 0.45)",
+      "source_band_y": [
+        212,
+        385
+      ],
+      "fit": {
+        "scale": 1.6328125,
+        "offset": [
+          0,
+          0
+        ],
+        "fitted": [
+          1672,
+          940
+        ]
+      },
+      "opaque_frac": 0.0602,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "subway_layer4_mid": {
+      "file": "assets/backgrounds/subway_layer4_mid.png",
+      "label": "midground walls / pillars / graffiti (speed 0.65)",
+      "source_band_y": [
+        126,
+        411
+      ],
+      "fit": {
+        "scale": 1.6328125,
+        "offset": [
+          0,
+          0
+        ],
+        "fitted": [
+          1672,
+          940
+        ]
+      },
+      "opaque_frac": 0.3174,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "subway_layer5_platform": {
+      "file": "assets/backgrounds/subway_layer5_platform.png",
+      "label": "foreground platform (speed 1.0)",
+      "source_band_y": [
+        342,
+        506
+      ],
+      "fit": {
+        "scale": 1.6328125,
+        "offset": [
+          0,
+          0
+        ],
+        "fitted": [
+          1672,
+          940
+        ]
+      },
+      "opaque_frac": 0.2843,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "subway_full": {
+      "file": "assets/backgrounds/subway_full.png",
+      "label": "full composite fallback (not used for parallax draw)",
+      "fit": {
+        "scale": 1.6328125,
+        "offset": [
+          0,
+          0
+        ],
+        "fitted": [
+          1672,
+          940
+        ]
+      },
+      "opaque_frac": 0.6215
+    }
+  },
+  "speeds": [
+    0.1,
+    0.25,
+    0.45,
+    0.65,
+    1.0
+  ],
+  "door_spawn_hints_stage": [
+    [
+      635.4,
+      521.8
+    ],
+    [
+      1036.6,
+      521.8
+    ]
+  ],
+  "platform_ground_y_hint": 818.2
+}

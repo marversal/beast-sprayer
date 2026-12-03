@@ -6,10 +6,12 @@
 //  only the fallback used if the manifest cannot be fetched.
 // =====================================================================
 // Debug / test overrides via URL query string, e.g.  index.html?startWave=13
-//   ?startWave=N            first wave of a session is wave N (jump ahead, e.g. to test the smart bomb / portal)
+//   ?startWave=N            first wave of a session is wave N (jump ahead)
 //   ?smartBombStartWave=N   override CONFIG.smartBomb.startWave
 //   ?rayGunStartWave=N      override CONFIG.rayGun.startWave
 //   ?portalCubeWave=N       override CONFIG.spacePortal.cubeWave
+// Wave map (locked): City Alley 1–20 | Space Portal 21–24 | Subway 25–30
+//   User correction: Subway starts at wave 25 (not 26). Ranges do not overlap.
 const query = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const queryInt = (name) => {
   const v = parseInt(query.get(name), 10);
@@ -30,7 +32,7 @@ export const CONFIG = {
     speed: 470,           // px / s
     minX: 110,
     maxX: 1562,
-    groundY: 742,         // y of the player's feet
+    groundY: 742,         // y of the player's feet (alley); subway overrides via CONFIG.subway.groundY
     maxHealth: 100,       // 10 HUD segments x 10
     lives: 3,
     hitInvulnSeconds: 0.9,
@@ -61,12 +63,10 @@ export const CONFIG = {
 
   // RAY GUN upgrade. Waves 1..startWave-1 use the spray can. When wave `startWave` starts, a gold ray gun
   // COLLECTABLE appears close to the player and stays until it is picked up (no timeout; it respawns if lost).
-  // Picking it up equips the ray gun until REPLAY / restart: Run -> Surge (windup) -> Shoot poses, green laser beams.
-  // The beams are bolts like the spray (they fly along the facing direction up to `range`) but they pierce
-  // EVERY enemy along the way (pierce: 99) and hit harder.
+  // CHOICE: startWave 15 (inside City Alley 1–20) so players still see the can → ray-gun upgrade before the portal.
   rayGun: {
     enabled: true,
-    startWave: queryInt('rayGunStartWave') ?? 18,   // debug: ?rayGunStartWave=N  (or ?startWave=18)
+    startWave: queryInt('rayGunStartWave') ?? 15,   // debug: ?rayGunStartWave=N
     spriteDir: 'assets/sprites/raygun/',
     scale: 0.86,             // frames are ~290 px tall -> drawn ~250 px (same height as the spray-can player)
     windup: 0.10,            // seconds in the SURGE pose (gun glow) between pressing [1] and the beam firing
@@ -104,7 +104,7 @@ export const CONFIG = {
   hudKillOrder: ['bots', 'drones', 'cops', 'dogs', 'fents', 'heros'],
 
   waves: {
-    startWave: queryInt('startWave') ?? 1, // debug: ?startWave=13
+    startWave: queryInt('startWave') ?? 1, // debug: ?startWave=20 / 21 / 25
     firstWaveDelay: 1.2,
     betweenWaves: 2.6,
     baseCount: 8,          // enemies in wave 1
@@ -115,14 +115,12 @@ export const CONFIG = {
     speedRampPerWave: 0.09,  // +9% enemy speed per wave
     spawnMargin: 120,
     maxAlive: 18,
-    // Gentler ramp for the listed wave ranges (inclusive) so a normal player can reach wave 13 (smart bomb)
-    // and wave 18 (ray gun). Waves outside the segments use the steeper values above, so every range
-    // resumes the original rate afterwards. `enabled: false` restores the original curve.
+    // Gentler ramp so a normal player can reach smart bomb (10) and ray gun (15) inside Alley 1–20.
     ease: {
       enabled: true,
       segments: [
-        { fromWave: 8,  toWave: 12, countPerWave: 2, spawnIntervalStep: 0.06, speedRampPerWave: 0.04, maxAlive: 14, healOnWaveStart: 40 },
-        { fromWave: 13, toWave: 17, countPerWave: 1, spawnIntervalStep: 0.04, speedRampPerWave: 0.025, maxAlive: 12, healOnWaveStart: 70 },
+        { fromWave: 6,  toWave: 9,  countPerWave: 2, spawnIntervalStep: 0.06, speedRampPerWave: 0.04, maxAlive: 14, healOnWaveStart: 40 },
+        { fromWave: 10, toWave: 14, countPerWave: 1, spawnIntervalStep: 0.04, speedRampPerWave: 0.025, maxAlive: 12, healOnWaveStart: 70 },
       ],
     },
   },
@@ -137,12 +135,11 @@ export const CONFIG = {
   },
 
   // Smart bomb: a special pickup that appears when the player is heavily surrounded.
-  // Walking over it detonates it and vaporises every enemy currently on screen
-  // (normal points + HUD SPRAYED counters still apply).
+  // CHOICE: startWave 10 (moved earlier from 13) so players still see it in the compressed Alley 1–20
+  // before ray gun (15) and the portal cube (20).
   smartBomb: {
     enabled: true,
-    // available from wave 13 on (wave 13 and up)
-    startWave: queryInt('smartBombStartWave') ?? 13,
+    startWave: queryInt('smartBombStartWave') ?? 10,
     sprite: 'assets/sprites/collectibles/smart_bomb.png',
     scale: 0.45,             // sprite is 249x321 -> drawn ~112x144
     surroundCount: 3,        // trigger A: this many alive enemies within surroundRadius (px, horizontal)...
@@ -155,7 +152,7 @@ export const CONFIG = {
     holdSeconds: 0.15,       // the surrounded condition must hold this long before a pickup spawns
     cooldownSeconds: 15,     // minimum time between pickup spawns
     initialCooldownSeconds: 2, // after a session starts / replay
-    fallbackSeconds: 8,      // guarantee: if no pickup appeared this long after a wave 13+ wave started
+    fallbackSeconds: 8,      // guarantee: if no pickup appeared this long after a wave 10+ wave started
     fallbackMinEnemies: 3,   //   and this many enemies are alive, spawn one anyway (ignores the cooldown)
     maxOnScreen: 1,
     lifetime: 9,             // seconds before an uncollected pickup expires
@@ -168,14 +165,15 @@ export const CONFIG = {
     flashAlpha: 0.85,
   },
 
-  // SPACE PORTAL (waves 40–50). Wave 40 (alley) spawns a green-cube trigger; touching it zaps the Beast
-  // into the space dimension for waves 41–50 (free flight, Beast Speeders + gold blaster, drone swarms + data drones).
-  // Vite + HTML5 canvas only — "Phaser" in the brief is a design note, not an engine switch.
+  // SPACE PORTAL (waves 21–24). Wave 20 (alley) spawns a green-cube trigger; touching it zaps the Beast
+  // into the space dimension for waves 21–24 (free flight, Beast Speeders + gold blaster).
+  // Space drones: BOTH types use extracted sprites from Beast_Sprayer_drones.png (heavy combat + agile scout).
+  // Scout keeps the former DATABOT stun-laser behaviour. Vite + HTML5 canvas only.
   spacePortal: {
     enabled: true,
-    cubeWave: queryInt('portalCubeWave') ?? 40, // debug: ?portalCubeWave=N  or ?startWave=40
-    spaceStartWave: 41,
-    spaceEndWave: 50,
+    cubeWave: queryInt('portalCubeWave') ?? 20, // debug: ?portalCubeWave=N  or ?startWave=20
+    spaceStartWave: 21,
+    spaceEndWave: 24,
     // green cube portal trigger (idle/float animation from green-cube-sprite-sheet frames)
     cube: {
       scale: 0.34,              // sheet frames ~560 px -> drawn ~190 px
@@ -207,24 +205,37 @@ export const CONFIG = {
       layer1Speed: 22,          // stars (slow)
       layer2Speed: 64,          // cosmic objects (faster)
     },
-    // space waves: drones only (massive swarms) + DATA DRONES (real DATABOT_drone.png frames + code-drawn red laser).
+    // space waves: drones only (massive swarms). Visuals from Beast_Sprayer_drones.png.
     swarm: {
       countMul: 1.55,
       maxAlive: 26,
       spawnIntervalMul: 0.72,
       speedMul: 1.12,
     },
-    dataDrone: {
-      // real art: public/assets/sprites/space/databot_f{1..4}.png from source_assets/space_portal/DATABOT_drone.png
-      spritePrefix: 'space:databot_f',
-      frameSeconds: 0.12,       // idle/hover cycle
-      spawnChance: 0.32,        // share of space drone spawns that are DATA DRONES
-      points: 10,               // same as DRONES (counts on HUD SPRAYED: DRONES)
+    // Heavy combat drone (row 1 of Beast_Sprayer_drones.png) — swarm fighter.
+    heavyDrone: {
+      spritePrefix: 'space:drone_heavy_',
+      views: ['front', 'tq', 'side'],
+      points: 10,
       hp: 3,
       speed: 150,
+      damage: 12,
+      scale: 0.42,
+      minAltitude: 160,
+      maxAltitude: 700,
+    },
+    // Agile scout (row 2) — keeps DATABOT stun-laser behaviour (code-drawn red beam).
+    dataDrone: {
+      spritePrefix: 'space:drone_scout_',
+      views: ['front', 'tq', 'side'],
+      frameSeconds: 0.14,       // view hold while banking (facing-based, not 4-frame idle)
+      spawnChance: 0.32,        // share of space drone spawns that are SCOUT / stun drones
+      points: 10,               // same as DRONES (counts on HUD SPRAYED: DRONES)
+      hp: 3,
+      speed: 175,
       damage: 0,                // laser stuns; body contact still hurts via contactDamage
       contactDamage: 10,
-      scale: 0.26,              // sheet frames ~560 px -> drawn ~145 px
+      scale: 0.40,
       minAltitude: 180,
       maxAltitude: 720,
       laserCooldown: [1.2, 2.2],
@@ -234,6 +245,47 @@ export const CONFIG = {
       laserHitRadius: 22,
       stunSeconds: 1.4,         // player cannot move or fire while stunned
       stunInvuln: 0.35,         // brief invuln after stun so one beam does not re-chain instantly
+    },
+  },
+
+  // SUBWAY (waves 25–30). Entry transition when leaving Space (after wave 24) / ?startWave=25+.
+  // Alley-style ground shooting on the platform; enemies pour from train doors; drones patrol above;
+  // gold on the platform; 5 parallax layers from Beast_Sprayer_HUD3.jpg. Score/HUD continuous.
+  subway: {
+    enabled: true,
+    startWave: 25,
+    endWave: 30,
+    groundY: 818,               // platform feet line (from extract report hint)
+    zapSeconds: 1.2,
+    bannerSeconds: 2.8,
+    instruction: 'LEFT AND RIGHT KEYS - PRESS [1] TO FIRE.',
+    // parallax scroll speeds (fraction of baseScrollPxPerSec). prefers-reduced-motion: reduce → 0.
+    parallax: {
+      baseScrollPxPerSec: 90,
+      speeds: [0.10, 0.25, 0.45, 0.65, 1.0],
+      // layer 3 (train) also bobbles independently
+      trainBobAmp: 6,
+      trainBobHz: 0.55,
+      trainDriftPxPerSec: 28,
+    },
+    doors: {
+      // stage X centres for the two door sets (from extract hints)
+      xs: [635, 1037],
+      spawnY: 700,              // enemies emerge around door mid height then drop to ground
+      spawnJitter: 40,
+    },
+    drones: {
+      // alley drones.png patrol above the train
+      minAltitude: 220,
+      maxAltitude: 420,
+      weightBoost: 1.4,
+    },
+    // slightly denser than late alley
+    swarm: {
+      countMul: 1.15,
+      maxAlive: 16,
+      spawnIntervalMul: 0.85,
+      speedMul: 1.05,
     },
   },
 

@@ -89,15 +89,15 @@ async function boot() {
     setText('wave', $('hud-wave'), pad(game.wave));
     setText('can', $('hud-can'), pad(game.gold.gold_can));
     setText('mask', $('hud-mask'), pad(game.gold.gold_mask));
-    const fireKey = game.inSpace ? 'space' : game.weapon;
+    const fireKey = game.inSpace ? 'space' : (game.inSubway ? 'subway' : game.weapon);
     if (cache.weapon !== fireKey) {
       cache.weapon = fireKey;
-      const tight = fireKey === 'ray' || fireKey === 'space';
+      const tight = fireKey === 'ray' || fireKey === 'space' || fireKey === 'subway';
       $('hud-controls').classList.toggle('tight', tight);
       if (fireKey === 'space') {
         $('hud-move-txt').innerHTML = 'ARROWS MOVE - PRESS';
         $('hud-fire-txt').textContent = 'TO FIRE BLASTER.';
-      } else if (fireKey === 'ray') {
+      } else if (fireKey === 'subway' || fireKey === 'ray') {
         $('hud-move-txt').innerHTML = 'LEFT AND RIGHT&nbsp;<i class="tri l"></i>&nbsp;<i class="tri r"></i>&nbsp;KEYS - PRESS';
         $('hud-fire-txt').textContent = CONFIG.rayGun.instruction.replace('PRESS [1] ', '');
       } else {
@@ -108,7 +108,9 @@ async function boot() {
     if (cache.dim !== game.dimension) {
       cache.dim = game.dimension;
       $('hud').classList.toggle('space-dim', game.inSpace);
+      $('hud').classList.toggle('subway-dim', game.inSubway);
       document.getElementById('stage')?.classList.toggle('space-dim', game.inSpace);
+      document.getElementById('stage')?.classList.toggle('subway-dim', game.inSubway);
     }
     setText('bomb', $('hud-bomb'), pad(game.smartBombs));
     const pending = game.pickups.some((pk) => pk.kind === 'smart_bomb');

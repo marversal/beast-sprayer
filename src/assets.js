@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import FRAMES from './raygunFrames.json';
 import SPACE_FRAMES from './spaceFrames.json';
+import SPACE_DRONE_FRAMES from './spaceDroneFrames.json';
 
 const base = import.meta.env.BASE_URL || './';
 export const url = (p) => base + p;
@@ -58,6 +59,18 @@ export async function loadAssets() {
   reg('bg', 'assets/backgrounds/alley_clean.png');
   reg('bg:space1', 'assets/backgrounds/space_layer1.png');
   reg('bg:space2', 'assets/backgrounds/space_layer2.png');
+  for (let i = 1; i <= 5; i++) {
+    const names = [
+      null,
+      'subway_layer1_far',
+      'subway_layer2_wall',
+      'subway_layer3_train',
+      'subway_layer4_mid',
+      'subway_layer5_platform',
+    ];
+    reg('bg:subway' + i, `assets/backgrounds/${names[i]}.png`);
+  }
+  reg('bg:subwayFull', 'assets/backgrounds/subway_full.png');
   for (const ch of characters) { reg('player:' + ch.key, ch.sprite); reg('head:' + ch.key, ch.head); }
   for (const k of Object.keys(CONFIG.enemies)) reg('enemy:' + k, `assets/sprites/enemies/${k}.png`);
   for (const [k, v] of Object.entries(CONFIG.collectibles)) if (v && v.sprite) reg('col:' + k, v.sprite);
@@ -73,7 +86,13 @@ export async function loadAssets() {
   }
   for (let i = 1; i <= 4; i++) {
     reg('space:cube_f' + i, `assets/sprites/space/cube_f${i}.png`);
-    reg('space:databot_f' + i, `assets/sprites/space/databot_f${i}.png`);
+  }
+  // Space Portal drones (Beast_Sprayer_drones.png): heavy combat + agile scout × front/tq/side
+  for (const kind of ['heavy', 'scout']) {
+    for (const view of ['front', 'tq', 'side']) {
+      const key = `space:drone_${kind}_${view}`;
+      reg(key, `assets/sprites/space/space_drone_${kind}_${view}.png`);
+    }
   }
   // Beast Speeders: dedicated right / front / left views (no mirrored _left files)
   for (const ch of ['bear', 'white_horned']) {
@@ -89,14 +108,18 @@ export async function loadAssets() {
     A.tint['enemy:' + k + ':white'] = makeTint(im, '#ffffff');
     A.tint['enemy:' + k + ':red'] = makeTint(im, '#ff2a2a');
   }
-  // DATA DRONE (DATABOT) tints for hit flash / charge telegraph
-  for (let i = 1; i <= 4; i++) {
-    const im = A.img['space:databot_f' + i];
-    A.tint['space:databot_f' + i + ':green'] = makeTint(im, '#8dff2e');
-    A.tint['space:databot_f' + i + ':red'] = makeTint(im, '#ff2a2a');
+  // Space drone tints (hit flash / scout charge telegraph)
+  for (const kind of ['heavy', 'scout']) {
+    for (const view of ['front', 'tq', 'side']) {
+      const key = `space:drone_${kind}_${view}`;
+      const im = A.img[key];
+      A.tint[key + ':green'] = makeTint(im, '#8dff2e');
+      A.tint[key + ':red'] = makeTint(im, '#ff2a2a');
+    }
   }
   for (const t of [...CONFIG.spray.tiers, ...CONFIG.rayGun.tiers]) A.sprayTip[t.id] = tipY(A.img['spray:' + t.id]);
   A.frames = FRAMES;
   A.spaceFrames = SPACE_FRAMES;
+  A.spaceDroneFrames = SPACE_DRONE_FRAMES;
   return A;
 }
