@@ -62,7 +62,7 @@ Or import manually at <https://vercel.com/new/import?s=https://github.com/marver
 - Waves: each wave has more enemies, faster spawns and faster walkers; new enemy types unlock (wave 2 dogs, wave 3 bots + drones, wave 4 cops).
 - **Wave map (locked)**: **City Alley 1–20** → **Space Portal 21–24** → **Subway Portal 25–30**. Score / SPRAYED / GOLD / BOMB / lives / health stay continuous across worlds. DOM HUD stays on top of the canvas (HUD art is not baked into the parallax).
 - **Space Portal (waves 21–24)**: at **wave 20** a green-cube portal trigger floats near you. Touch it for a zap into **SPACE PORTAL**. Waves **21–24** are free-flight space: parallax (stars + cosmic objects), **Beast Speeders** + gold blaster, **drone-only swarms**. Both space drone types use sprites from `Beast_Sprayer_drones.png` (2×3: front / 3-4 / side, black→alpha): **heavy combat** (row 1) and **agile scout** (row 2). Scout keeps the former DATABOT **stun-laser** behaviour (code-drawn red beam). Alley `enemies/drones.png` is not used in space. Debug: `?startWave=20`, `?startWave=21`, `__beast.spawnPortalCube()`, `__beast.enterSpacePortal()` / `__beast.forceSpace()`, `__beast.spawnDataDrone()`.
-- **Subway Portal (waves 25–30)**: after Space wave 24 clears, a zap enters the subway. Alley-style ground shooting on the platform (ray gun kept). **5 parallax layers** from `Beast_Sprayer_HUD3.jpg` (speeds 0.10 / 0.25 / 0.45 / 0.65 / 1.0); train layer bobbles independently. `prefers-reduced-motion: reduce` disables parallax scroll (train bob remains mild). Ground enemies spawn from **train doors**; gold collectibles on the platform; drones patrol above the train. Debug: `?startWave=25`, `__beast.enterSubway()` / `__beast.forceSubway()`.
+- **Subway Portal (waves 25–30)**: after Space wave 24 clears, a zap enters the subway. **Static** HUD3 station backdrop (no parallax scroll / no train offset — scrolling the flat depth-band layers ghosted the train over the graffiti walls; all layers stay static so the scene stays clean). Enemies **spawn and attack like City Alley** (same side spawns, types, and chase/dive logic); only `CONFIG.subway.swarm` difficulty multipliers differ. Ray gun kept; gold on the platform; HUD/score continuous. `prefers-reduced-motion: reduce` is already a no-op (backdrop always static). Debug: `?startWave=25`, `__beast.enterSubway()` / `__beast.forceSubway()`.
 
 ### Points
 
@@ -124,7 +124,7 @@ Debug: `?startWave=20` (alley + cube), `?startWave=21` (already in space with bl
 
 ### Subway Portal settings and debug hook
 
-`CONFIG.subway` in `src/config.js`: `startWave` / `endWave` (25–30), `groundY`, 5-layer `parallax.speeds` `[0.10, 0.25, 0.45, 0.65, 1.0]`, train bob/drift, door spawn Xs, drone altitude band, swarm multipliers. Layers: `python3 tools/extract_subway.py` from `Beast_Sprayer_HUD3.jpg` (flat reference, black letterbox → alpha). `prefers-reduced-motion: reduce` disables parallax scroll.
+`CONFIG.subway` in `src/config.js`: `startWave` / `endWave` (25–30), `groundY`, `parallax.enabled: false` (draw uses static `subway_full.png` only; extracted layer PNGs kept for tooling), swarm multipliers. Layers still extractable via `python3 tools/extract_subway.py` from `Beast_Sprayer_HUD3.jpg`. Spawn/attack matches alley; subway only changes swarm difficulty.
 
 Debug: `?startWave=25` (subway platform + ray gun). Console: `__beast.enterSubway()`, `__beast.forceSubway()`.
 

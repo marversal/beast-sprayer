@@ -184,5 +184,5 @@ Source: `source_assets/subway/Beast_Sprayer_HUD3.jpg` (1024×576 RGB flat refere
 | `subway_layer5_platform.png` | foreground platform | 1.0 |
 | `subway_full.png` | full composite underlay | (static base) |
 
-JPEG has no alpha; near-black letterbox (luma < 18) keyed transparent. Layers are **best-effort depth-band** splits of a flat plate. HUD remains separate functional DOM UI. `prefers-reduced-motion: reduce` disables parallax scroll. Gameplay: door spawns, platform gold, drones above train, alley-style shooting, continuous HUD/score from prior worlds.
+JPEG has no alpha; near-black letterbox (luma < 18) keyed transparent. Layers are **best-effort depth-band** splits of a flat plate. **Gameplay draw uses `subway_full.png` only (static)** — scrolling/stacking the depth-band layers ghosted the train over graffiti walls, so parallax scroll, horizontal offsets, tiled duplicates, and train bob are disabled (including under `prefers-reduced-motion`). HUD remains separate functional DOM UI. Gameplay: alley-identical spawn/attack + subway swarm difficulty; continuous HUD/score.
 

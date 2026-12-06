@@ -249,8 +249,10 @@ export const CONFIG = {
   },
 
   // SUBWAY (waves 25–30). Entry transition when leaving Space (after wave 24) / ?startWave=25+.
-  // Alley-style ground shooting on the platform; enemies pour from train doors; drones patrol above;
-  // gold on the platform; 5 parallax layers from Beast_Sprayer_HUD3.jpg. Score/HUD continuous.
+  // Backdrop is the static HUD3 composite (no parallax scroll / no train offset — scrolling the
+  // flat depth-band layers ghosted the train over graffiti walls). Enemies spawn and attack with
+  // the same City Alley logic/types; only swarm difficulty multipliers differ. Score/HUD continuous.
+  // prefers-reduced-motion: reduce is already a no-op here (scene is always static).
   subway: {
     enabled: true,
     startWave: 25,
@@ -259,28 +261,16 @@ export const CONFIG = {
     zapSeconds: 1.2,
     bannerSeconds: 2.8,
     instruction: 'LEFT AND RIGHT KEYS - PRESS [1] TO FIRE.',
-    // parallax scroll speeds (fraction of baseScrollPxPerSec). prefers-reduced-motion: reduce → 0.
+    // Kept for docs / extract tooling; gameplay draw uses subway_full.png static only.
     parallax: {
-      baseScrollPxPerSec: 90,
-      speeds: [0.10, 0.25, 0.45, 0.65, 1.0],
-      // layer 3 (train) also bobbles independently
-      trainBobAmp: 6,
-      trainBobHz: 0.55,
-      trainDriftPxPerSec: 28,
+      enabled: false,
+      baseScrollPxPerSec: 0,
+      speeds: [0, 0, 0, 0, 0],
+      trainBobAmp: 0,
+      trainBobHz: 0,
+      trainDriftPxPerSec: 0,
     },
-    doors: {
-      // stage X centres for the two door sets (from extract hints)
-      xs: [635, 1037],
-      spawnY: 700,              // enemies emerge around door mid height then drop to ground
-      spawnJitter: 40,
-    },
-    drones: {
-      // alley drones.png patrol above the train
-      minAltitude: 220,
-      maxAltitude: 420,
-      weightBoost: 1.4,
-    },
-    // slightly denser than late alley
+    // slightly denser than late alley (spawn/attack logic still matches alley)
     swarm: {
       countMul: 1.15,
       maxAlive: 16,

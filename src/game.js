@@ -149,16 +149,9 @@ export class Game {
       this.parallax.x2 = (this.parallax.x2 + P.layer2Speed * dt) % W;
       return;
     }
-    if (!this.inSubway) return;
-    const S = CONFIG.subway.parallax;
-    // train always bobbles a little (independent anim); scroll disabled under reduced motion
-    this.parallax.train += dt;
-    if (reduce) return;
-    const base = S.baseScrollPxPerSec;
-    for (let i = 0; i < 5; i++) {
-      const spd = base * S.speeds[i] + (i === 2 ? S.trainDriftPxPerSec : 0);
-      this.parallax.s[i] = (this.parallax.s[i] + spd * dt) % W;
-    }
+    // Subway backdrop is fully static (no scroll / no train offset). Flat HUD3 layer
+    // splits ghost when scrolled or stacked — keep prefers-reduced-motion consistent.
+    if (this.inSubway) return;
   }
 
   updatePlayer(dt) {
@@ -494,17 +487,13 @@ export class Game {
 
   pickType() {
     if (this.inSpace) return 'drones';
+    // Alley + Subway share the same enemy-type weights / unlock curve (minWave).
+    // Subway only changes difficulty via CONFIG.subway.swarm multipliers.
     const pool = Object.entries(CONFIG.enemies).filter(([, d]) => d.minWave <= this.wave);
-    // subway: boost drone patrol weight above the train
-    const weights = pool.map(([k, d]) => {
-      let w = d.weight;
-      if (this.inSubway && k === 'drones') w *= CONFIG.subway.drones.weightBoost;
-      return [k, w];
-    });
-    let total = weights.reduce((s, [, w]) => s + w, 0);
+    let total = pool.reduce((s, [, d]) => s + d.weight, 0);
     let r = Math.random() * total;
-    for (const [k, w] of weights) { r -= w; if (r <= 0) return k; }
-    return weights[0][0];
+    for (const [k, d] of pool) { r -= d.weight; if (r <= 0) return k; }
+    return pool[0][0];
   }
 
   /** public so tests / debug can force specific enemies */
@@ -528,27 +517,11 @@ export class Game {
         minAltitude: S.minAltitude,
         maxAltitude: S.maxAltitude,
       };
-    } else if (this.inSubway && type === 'drones') {
-      def = {
-        ...base,
-        minAltitude: CONFIG.subway.drones.minAltitude,
-        maxAltitude: CONFIG.subway.drones.maxAltitude,
-      };
     }
     const M = CONFIG.waves.spawnMargin;
-    let px;
-    let fromDoor = false;
-    if (x !== null) {
-      px = x;
-    } else if (this.inSubway && !def.flying) {
-      // ground enemies emerge from train doors
-      const doors = CONFIG.subway.doors.xs;
-      px = doors[(Math.random() * doors.length) | 0] + rand(-CONFIG.subway.doors.spawnJitter, CONFIG.subway.doors.spawnJitter);
-      fromDoor = true;
-    } else {
-      const fromLeft = Math.random() < 0.5;
-      px = fromLeft ? -M : W + M;
-    }
+    // Alley + Subway: same side-margin spawn (no door spawns)
+    const fromLeft = x === null ? Math.random() < 0.5 : x < W / 2;
+    const px = x === null ? (fromLeft ? -M : W + M) : x;
     const speedMul = this.speedMulForWave(this.wave);
     const e = {
       type: (this.inSpace && type === 'drones') || isData ? 'drones' : type,
@@ -557,7 +530,6 @@ export class Game {
       dataDrone: isData,
       laserCd: isData ? rand(...DD.laserCooldown) : 0,
       laserCharge: 0,
-      fromDoor,
     };
     if (def.flying) {
       let lo = def.minAltitude;
@@ -565,15 +537,9 @@ export class Game {
       if (this.inSpace) {
         lo = isData ? DD.minAltitude : HD.minAltitude;
         hi = isData ? DD.maxAltitude : HD.maxAltitude;
-      } else if (this.inSubway) {
-        lo = CONFIG.subway.drones.minAltitude;
-        hi = CONFIG.subway.drones.maxAltitude;
       }
       e.baseY = rand(lo, hi);
       e.y = e.baseY;
-    } else if (fromDoor) {
-      e.y = CONFIG.subway.doors.spawnY + rand(-8, 8);
-      e.doorDrop = true;
     } else {
       e.y = this.groundY() + rand(-12, 12);
     }
@@ -613,7 +579,7 @@ export class Game {
           const hitDy = Math.abs(e.y - bodyY);
           if (hitDx < P.contactRadius + 18 && hitDy < 78) this.enemyHitsPlayer(e);
         } else {
-          // alley + subway: drones dive / patrol (subway: above the train)
+          // alley + subway: same dive / patrol attack as City Alley
           const near = Math.abs(dx) < 330;
           const targetY = near ? gy - P.bodyHeight * 0.6 : e.baseY + Math.sin(e.t * 3 + e.seed) * 22;
           e.x += dir * e.speed * dt * (near ? 0.8 : 1);
@@ -624,14 +590,9 @@ export class Game {
           if (hitDx < P.contactRadius + 14 && hitDy < 70) this.enemyHitsPlayer(e);
         }
       } else {
-        // door drop onto the subway platform, then alley-style chase
-        if (e.doorDrop) {
-          e.y += Math.min(420 * dt, gy + rand(-12, 12) - e.y + 1);
-          if (e.y >= gy - 14) { e.y = gy + rand(-12, 12); e.doorDrop = false; }
-        } else {
-          if (Math.abs(dx) > P.contactRadius) e.x += dir * e.speed * dt;
-          else this.enemyHitsPlayer(e);
-        }
+        // alley + subway: same ground chase / contact attack
+        if (Math.abs(dx) > P.contactRadius) e.x += dir * e.speed * dt;
+        else this.enemyHitsPlayer(e);
       }
     }
     this.enemies = this.enemies.filter((e) => !(e.state === 'dying' && e.vaporT >= 1) && e.state !== 'gone');
@@ -1260,24 +1221,11 @@ export class Game {
 
   drawSubwayBackground(g) {
     const A = this.A;
-    const S = CONFIG.subway.parallax;
     g.fillStyle = '#050010';
     g.fillRect(0, 0, W, H);
-    // underlay full composite so thin extracted layers still read as a station
+    // Static full composite only — no horizontal offset, no tiled duplicate, no train bob.
+    // Scrolling/stacking the flat HUD3 depth-band layers caused train/wall ghosting.
     g.drawImage(A.img['bg:subwayFull'], 0, 0, W, H);
-    for (let i = 0; i < 5; i++) {
-      let x = Math.floor(-((this.parallax.s[i] % W) + W) % W);
-      let y = 0;
-      if (i === 2) {
-        // train animates independently (bob + slight drift already in parallax.s[2])
-        y = Math.sin(this.parallax.train * Math.PI * 2 * S.trainBobHz) * S.trainBobAmp;
-      }
-      const img = A.img['bg:subway' + (i + 1)];
-      g.globalAlpha = i === 2 ? 0.95 : (i === 0 ? 0.85 : 0.9);
-      g.drawImage(img, x, y, W, H);
-      g.drawImage(img, x + W - 1, y, W, H);
-    }
-    g.globalAlpha = 1;
   }
 
   drawZapOverlay(g) {
@@ -1348,9 +1296,9 @@ export class Game {
     g.font = '700 34px "Chakra Petch", sans-serif';
     g.lineWidth = 7;
     g.strokeStyle = '#08001a';
-    g.strokeText('PLATFORM RUN - DOOR AMBUSH - TRAIN DRONES', W / 2, 360);
+    g.strokeText('PLATFORM RUN - ALLEY FIGHT - RAY GUN', W / 2, 360);
     g.fillStyle = '#ffe14a';
-    g.fillText('PLATFORM RUN - DOOR AMBUSH - TRAIN DRONES', W / 2, 360);
+    g.fillText('PLATFORM RUN - ALLEY FIGHT - RAY GUN', W / 2, 360);
     g.restore();
   }
 
