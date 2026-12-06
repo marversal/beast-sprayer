@@ -79,11 +79,12 @@ export class Game {
     this.subwayBanner = 0;
     this.portalEntered = false;
     this.subwayEntered = false;
+    this.portalChase = null; // flying Portal Drone / Spray Can before a dimension zap
     this.parallax = { x1: 0, x2: 0, s: [0, 0, 0, 0, 0], train: 0 };
     this.cubeSpawnedWave = 0;
     const SW = CONFIG.subway;
     const start = CONFIG.waves.startWave;
-    // debug jump: ?startWave=25+ subway; 21–24 space; 20 alley + cube
+    // debug jump: ?startWave=31|40 subway; 21–30 space; 20 alley + cube
     if (SW.enabled && start >= SW.startWave) {
       this.dimension = 'subway';
       this.portalEntered = true;
@@ -136,6 +137,7 @@ export class Game {
     this.updateSmartBomb(dt);
     this.updateRayGunPickup(dt);
     this.updatePortalCube(dt);
+    this.updatePortalChase(dt);
     this.updateParallax(dt);
     this.updateEffects(dt);
   }
@@ -414,31 +416,64 @@ export class Game {
     return v;
   }
 
+  spaceWaveIndex(wave) {
+    return Math.max(0, wave - CONFIG.spacePortal.spaceStartWave);
+  }
+
+  subwayWaveIndex(wave) {
+    return Math.max(0, wave - CONFIG.subway.startWave);
+  }
+
   enemiesForWave(wave) {
     let n = Math.round(this.rampValue(CONFIG.waves.baseCount, 'countPerWave', 'countPerWave', wave));
-    if (this.inSpace) n = Math.round(n * CONFIG.spacePortal.swarm.countMul);
-    else if (this.inSubway) n = Math.round(n * CONFIG.subway.swarm.countMul);
+    if (this.inSpace) {
+      const S = CONFIG.spacePortal.swarm;
+      const mul = S.countMul + S.countMulPerWave * this.spaceWaveIndex(wave);
+      n = Math.round(n * mul);
+    } else if (this.inSubway) {
+      const S = CONFIG.subway.swarm;
+      const mul = S.countMul + S.countMulPerWave * this.subwayWaveIndex(wave);
+      n = Math.round(n * mul);
+    }
     return n;
   }
 
   speedMulForWave(wave) {
     let m = Math.min(2.2, this.rampValue(1, 'speedRampPerWave', 'speedRampPerWave', wave));
-    if (this.inSpace) m *= CONFIG.spacePortal.swarm.speedMul;
-    else if (this.inSubway) m *= CONFIG.subway.swarm.speedMul;
+    if (this.inSpace) {
+      const S = CONFIG.spacePortal.swarm;
+      m *= Math.min(S.speedMulCap, S.speedMul + S.speedMulPerWave * this.spaceWaveIndex(wave));
+    } else if (this.inSubway) {
+      const S = CONFIG.subway.swarm;
+      m *= Math.min(S.speedMulCap, S.speedMul + S.speedMulPerWave * this.subwayWaveIndex(wave));
+    }
     return m;
   }
 
   spawnIntervalForWave(wave) {
     const Wv = CONFIG.waves;
     let iv = Math.max(Wv.spawnIntervalMin, Wv.spawnIntervalStart - this.rampValue(0, 'spawnIntervalStep', 'spawnIntervalStep', wave));
-    if (this.inSpace) iv *= CONFIG.spacePortal.swarm.spawnIntervalMul;
-    else if (this.inSubway) iv *= CONFIG.subway.swarm.spawnIntervalMul;
+    if (this.inSpace) {
+      const S = CONFIG.spacePortal.swarm;
+      const mul = Math.max(S.spawnIntervalMulMin, S.spawnIntervalMul + S.spawnIntervalMulPerWave * this.spaceWaveIndex(wave));
+      iv *= mul;
+    } else if (this.inSubway) {
+      const S = CONFIG.subway.swarm;
+      const mul = Math.max(S.spawnIntervalMulMin, S.spawnIntervalMul + S.spawnIntervalMulPerWave * this.subwayWaveIndex(wave));
+      iv *= mul;
+    }
     return iv;
   }
 
   maxAliveForWave(wave) {
-    if (this.inSpace) return CONFIG.spacePortal.swarm.maxAlive;
-    if (this.inSubway) return CONFIG.subway.swarm.maxAlive;
+    if (this.inSpace) {
+      const S = CONFIG.spacePortal.swarm;
+      return Math.min(S.maxAliveCap, Math.round(S.maxAlive + S.maxAlivePerWave * this.spaceWaveIndex(wave)));
+    }
+    if (this.inSubway) {
+      const S = CONFIG.subway.swarm;
+      return Math.min(S.maxAliveCap, Math.round(S.maxAlive + S.maxAlivePerWave * this.subwayWaveIndex(wave)));
+    }
     const sg = this.easeSegment(wave);
     return sg ? sg.maxAlive : CONFIG.waves.maxAlive;
   }
@@ -448,26 +483,38 @@ export class Game {
     const SP = CONFIG.spacePortal;
     const SW = CONFIG.subway;
     if (this.toSpawn <= 0 && this.enemies.length === 0) {
-      this.waveDelay -= dt;
-      if (this.waveDelay <= 0) {
-        this.wave += 1;
-        this.waveClock = 0;
-        this.bombThisWave = false;
-        // Space 21–24 → Subway Portal at wave 25
-        if (SW.enabled && this.inSpace && this.wave >= SW.startWave) {
-          this.beginSubwayZap();
-          return;
-        }
-        this.toSpawn = this.enemiesForWave(this.wave);
-        const sg = this.easeSegment(this.wave);
-        if (sg) this.health = Math.min(CONFIG.player.maxHealth, this.health + sg.healOnWaveStart);
-        this.spawnTimer = 0.4;
-        this.waveDelay = Wv.betweenWaves;
-        this.banner = 2.0;
-        sfx.wave();
-        // alley wave 20: portal cube into Space
-        if (SP.enabled && !this.portalEntered && this.wave === SP.cubeWave) {
-          this.spawnPortalCube();
+      // Hold the wave clock while a portal chase is flying toward the player
+      if (this.portalChase || this.portalZap > 0) {
+        // still tick banners below
+      } else if (
+        SP.enabled && !this.portalEntered && !this.inSpace && !this.inSubway
+        && this.wave === SP.cubeWave && this.cubeSpawnedWave === this.wave
+      ) {
+        // Alley wave 20 cleared after ENTER SPACE PORTAL prompt → Portal Drone chase
+        this.spawnPortalDroneChase();
+      } else if (
+        SW.enabled && this.inSpace && !this.subwayEntered
+        && this.wave === SP.spaceEndWave
+      ) {
+        // Space wave 30 cleared → Spray Can portal chase into Subway
+        this.spawnSprayCanPortalChase();
+      } else {
+        this.waveDelay -= dt;
+        if (this.waveDelay <= 0) {
+          this.wave += 1;
+          this.waveClock = 0;
+          this.bombThisWave = false;
+          this.toSpawn = this.enemiesForWave(this.wave);
+          const sg = this.easeSegment(this.wave);
+          if (sg) this.health = Math.min(CONFIG.player.maxHealth, this.health + sg.healOnWaveStart);
+          this.spawnTimer = 0.4;
+          this.waveDelay = Wv.betweenWaves;
+          this.banner = 2.0;
+          sfx.wave();
+          // alley wave 20: green cube "ENTER SPACE PORTAL" prompt
+          if (SP.enabled && !this.portalEntered && this.wave === SP.cubeWave) {
+            this.spawnPortalCube();
+          }
         }
       }
     }
@@ -843,7 +890,14 @@ export class Game {
   collect(pk) {
     if (pk.kind === 'smart_bomb') { this.detonateSmartBomb(pk); return; }
     if (pk.kind === 'ray_gun') { this.pickups = this.pickups.filter((q) => q !== pk); this.unlockRayGun(); return; }
-    if (pk.kind === 'portal_cube') { this.pickups = this.pickups.filter((q) => q !== pk); this.beginPortalZap(); return; }
+    if (pk.kind === 'portal_cube') {
+      this.pickups = this.pickups.filter((q) => q !== pk);
+      // Cube is the prompt; Portal Drone delivers the actual hit → space zap
+      this.enemies = [];
+      this.toSpawn = 0;
+      this.spawnPortalDroneChase();
+      return;
+    }
     const def = CONFIG.collectibles[pk.kind];
     const y = this.groundY() - 90;
     this.score += def.points;
@@ -969,8 +1023,101 @@ export class Game {
     return pk;
   }
 
+  // -------------------------------------------------------------- portal chases
+  spawnPortalDroneChase() {
+    if (this.portalChase || this.portalEntered || this.portalZap > 0) return this.portalChase;
+    const D = CONFIG.spacePortal.portalDrone;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const x = side < 0 ? -D.spawnMargin : W + D.spawnMargin;
+    const y = this.groundY() - 160 + rand(-40, 40);
+    this.portalChase = {
+      kind: 'drone', target: 'space',
+      x, y, t: 0, speed: D.speed, hitRadius: D.hitRadius, scale: D.scale,
+      frameSeconds: D.frameSeconds,
+    };
+    this.pickups = this.pickups.filter((pk) => pk.kind !== 'portal_cube');
+    this.floatText(this.player.x, this.groundY() - 240, 'PORTAL DRONE!', '#ffe14a', 1.1);
+    sfx.wave();
+    return this.portalChase;
+  }
+
+  spawnSprayCanPortalChase() {
+    if (this.portalChase || this.subwayEntered || this.portalZap > 0) return this.portalChase;
+    const C = CONFIG.subway.sprayCanPortal;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const x = side < 0 ? -C.spawnMargin : W + C.spawnMargin;
+    const y = this.player.y + rand(-80, 80);
+    this.portalChase = {
+      kind: 'can', target: 'subway',
+      x, y, t: 0, speed: C.speed, hitRadius: C.hitRadius, scale: C.scale,
+      frameSeconds: C.frameSeconds, spinHz: C.spinHz,
+    };
+    this.floatText(this.player.x, this.player.y - 120, 'SPRAY CAN PORTAL!', '#ff2fd6', 1.1);
+    sfx.wave();
+    return this.portalChase;
+  }
+
+  portalChaseView(ch) {
+    if (ch.kind === 'can') {
+      // spin/tilt cycle while flying
+      const i = Math.floor(ch.t * (ch.spinHz || 2) * 3) % 3;
+      return ['left', 'center', 'right'][i];
+    }
+    // drone: tilt toward horizontal flight direction; center when mostly vertical
+    const tx = this.player.x - ch.x;
+    const ty = this.playerBodyY() - ch.y;
+    if (Math.abs(ty) > Math.abs(tx) * 1.25) return 'center';
+    return tx < 0 ? 'left' : 'right';
+  }
+
+  updatePortalChase(dt) {
+    const ch = this.portalChase;
+    if (!ch || this.portalZap > 0) return;
+    ch.t += dt;
+    const tx = this.player.x;
+    const ty = this.inSpace ? this.player.y : this.playerBodyY();
+    const dx = tx - ch.x;
+    const dy = ty - ch.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    ch.x += (dx / dist) * ch.speed * dt;
+    ch.y += (dy / dist) * ch.speed * dt;
+    if (dist < ch.hitRadius) {
+      this.portalChase = null;
+      if (ch.target === 'subway') this.beginSubwayZap();
+      else this.beginPortalZap();
+    }
+  }
+
+  drawPortalChase(g) {
+    const ch = this.portalChase;
+    if (!ch) return;
+    const view = this.portalChaseView(ch);
+    const key = ch.kind === 'can' ? 'portal:can_' + view : 'portal:drone_' + view;
+    const metaKey = ch.kind === 'can' ? 'spray_can_portal_' + view : 'portal_drone_' + view;
+    const img = this.A.img[key];
+    const f = this.A.portalFrames[metaKey];
+    const sc = ch.scale;
+    const w = img.width * sc;
+    const h = img.height * sc;
+    const ax = (f ? f.ax : img.width / 2) * sc;
+    const cy = (f ? f.cy : img.height / 2) * sc;
+    // soft portal aura
+    const gr = 90 + Math.sin(ch.t * 10) * 16;
+    const glow = g.createRadialGradient(ch.x, ch.y, 8, ch.x, ch.y, gr);
+    glow.addColorStop(0, ch.kind === 'can' ? 'rgba(255,47,214,0.55)' : 'rgba(255,214,60,0.55)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow;
+    g.fillRect(ch.x - gr - 10, ch.y - gr - 10, (gr + 10) * 2, (gr + 10) * 2);
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.translate(ch.x, ch.y);
+    g.drawImage(img, -ax, -cy, w, h);
+    g.restore();
+  }
+
   beginPortalZap() {
     if (this.portalEntered || this.portalZap > 0) return;
+    this.portalChase = null;
     this.zapKind = 'space';
     this.portalZap = CONFIG.spacePortal.zapSeconds;
     this.enemies = [];
@@ -991,6 +1138,7 @@ export class Game {
 
   beginSubwayZap() {
     if (this.subwayEntered || this.portalZap > 0) return;
+    this.portalChase = null;
     this.zapKind = 'subway';
     this.portalZap = CONFIG.subway.zapSeconds;
     this.enemies = [];
@@ -1069,7 +1217,7 @@ export class Game {
       this.waveDelay = 0.55;
       this.banner = 0;
     } else {
-      // already on wave 25+ — start that wave now (do not advance again)
+      // already on wave 31+ — start that wave now (do not advance again)
       this.toSpawn = this.enemiesForWave(this.wave);
       this.spawnTimer = 0.45;
       this.waveDelay = CONFIG.waves.betweenWaves;
@@ -1086,8 +1234,8 @@ export class Game {
   }
 
   /** aliases used by debug hooks */
-  forceSpace() { this.beginPortalZap(); }
-  forceSubway() { this.beginSubwayZap(); }
+  forceSpace() { this.portalChase = null; this.beginPortalZap(); }
+  forceSubway() { this.portalChase = null; this.beginSubwayZap(); }
 
   detonateSmartBomb(pk = null) {
     const B = CONFIG.smartBomb;
@@ -1183,6 +1331,7 @@ export class Game {
       for (const it of items) it.draw();
       for (const s of this.sprays) this.drawSpray(g, s);
       for (const L of this.enemyLasers) this.drawEnemyLaser(g, L);
+      this.drawPortalChase(g);
       this.drawParticles(g);
       this.drawRings(g);
       this.drawTexts(g);

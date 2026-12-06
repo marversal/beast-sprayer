@@ -1,0 +1,44 @@
+{
+  "portal_drone_left": {
+    "w": 447,
+    "h": 233,
+    "ax": 222.7,
+    "fy": 229.0,
+    "cy": 99.5
+  },
+  "portal_drone_center": {
+    "w": 411,
+    "h": 216,
+    "ax": 203.6,
+    "fy": 211.0,
+    "cy": 93.9
+  },
+  "portal_drone_right": {
+    "w": 441,
+    "h": 233,
+    "ax": 218.3,
+    "fy": 229.0,
+    "cy": 99.8
+  },
+  "spray_can_portal_left": {
+    "w": 328,
+    "h": 423,
+    "ax": 166.7,
+    "fy": 418.0,
+    "cy": 215.1
+  },
+  "spray_can_portal_center": {
+    "w": 218,
+    "h": 433,
+    "ax": 107.1,
+    "fy": 428.0,
+    "cy": 222.7
+  },
+  "spray_can_portal_right": {
+    "w": 331,
+    "h": 420,
+    "ax": 159.6,
+    "fy": 415.0,
+    "cy": 213.9
+  }
+}

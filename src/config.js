@@ -10,8 +10,8 @@
 //   ?smartBombStartWave=N   override CONFIG.smartBomb.startWave
 //   ?rayGunStartWave=N      override CONFIG.rayGun.startWave
 //   ?portalCubeWave=N       override CONFIG.spacePortal.cubeWave
-// Wave map (locked): City Alley 1–20 | Space Portal 21–24 | Subway 25–30
-//   User correction: Subway starts at wave 25 (not 26). Ranges do not overlap.
+// Wave map (locked): City Alley 1–20 | Space Portal 21–30 | Subway 31–40
+//   Space 21–30; Subway 31–40 (10 waves). No dedicated victory screen after 40 — waves continue.
 const query = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const queryInt = (name) => {
   const v = parseInt(query.get(name), 10);
@@ -104,7 +104,7 @@ export const CONFIG = {
   hudKillOrder: ['bots', 'drones', 'cops', 'dogs', 'fents', 'heros'],
 
   waves: {
-    startWave: queryInt('startWave') ?? 1, // debug: ?startWave=20 / 21 / 25
+    startWave: queryInt('startWave') ?? 1, // debug: ?startWave=20 / 21 / 30 / 31 / 40
     firstWaveDelay: 1.2,
     betweenWaves: 2.6,
     baseCount: 8,          // enemies in wave 1
@@ -165,15 +165,14 @@ export const CONFIG = {
     flashAlpha: 0.85,
   },
 
-  // SPACE PORTAL (waves 21–24). Wave 20 (alley) spawns a green-cube trigger; touching it zaps the Beast
-  // into the space dimension for waves 21–24 (free flight, Beast Speeders + gold blaster).
-  // Space drones: BOTH types use extracted sprites from Beast_Sprayer_drones.png (heavy combat + agile scout).
-  // Scout keeps the former DATABOT stun-laser behaviour. Vite + HTML5 canvas only.
+  // SPACE PORTAL (waves 21–30). Wave 20 (alley) shows the green-cube "ENTER SPACE PORTAL" prompt;
+  // after wave 20 / cube pickup, a Portal Drone flies in, hits the player, then zaps into Space.
+  // Space drones: heavy combat + agile scout from Beast_Sprayer_drones.png (scout keeps stun laser).
   spacePortal: {
     enabled: true,
     cubeWave: queryInt('portalCubeWave') ?? 20, // debug: ?portalCubeWave=N  or ?startWave=20
     spaceStartWave: 21,
-    spaceEndWave: 24,
+    spaceEndWave: 30,
     // green cube portal trigger (idle/float animation from green-cube-sprite-sheet frames)
     cube: {
       scale: 0.34,              // sheet frames ~560 px -> drawn ~190 px
@@ -182,6 +181,14 @@ export const CONFIG = {
       pickupRadius: 110,
       hint: 'ENTER SPACE PORTAL',
       bobAmp: 14,
+    },
+    // Portal Drone chase (Portal_Drone.png left/center/right) — hits player → space zap
+    portalDrone: {
+      scale: 0.55,
+      speed: 520,
+      hitRadius: 70,
+      spawnMargin: 180,
+      frameSeconds: 0.08,
     },
     zapSeconds: 1.35,           // full-screen zap transition duration
     // free-flight bounds (player anchor ≈ feet / draw pivot)
@@ -205,12 +212,19 @@ export const CONFIG = {
       layer1Speed: 22,          // stars (slow)
       layer2Speed: 64,          // cosmic objects (faster)
     },
-    // space waves: drones only (massive swarms). Visuals from Beast_Sprayer_drones.png.
+    // space waves: drones only. Base swarm + per-wave ramp across the longer 21–30 stretch.
     swarm: {
-      countMul: 1.55,
-      maxAlive: 26,
-      spawnIntervalMul: 0.72,
-      speedMul: 1.12,
+      countMul: 1.35,
+      countMulPerWave: 0.045,   // extra count multiplier each wave after spaceStart
+      maxAlive: 22,
+      maxAlivePerWave: 0.6,     // +~1 every ~2 waves, capped below
+      maxAliveCap: 30,
+      spawnIntervalMul: 0.78,
+      spawnIntervalMulPerWave: -0.02, // slightly faster spawns later
+      spawnIntervalMulMin: 0.55,
+      speedMul: 1.05,
+      speedMulPerWave: 0.025,
+      speedMulCap: 1.35,
     },
     // Heavy combat drone (row 1 of Beast_Sprayer_drones.png) — swarm fighter.
     heavyDrone: {
@@ -248,19 +262,27 @@ export const CONFIG = {
     },
   },
 
-  // SUBWAY (waves 25–30). Entry transition when leaving Space (after wave 24) / ?startWave=25+.
-  // Backdrop is the static HUD3 composite (no parallax scroll / no train offset — scrolling the
-  // flat depth-band layers ghosted the train over graffiti walls). Enemies spawn and attack with
-  // the same City Alley logic/types; only swarm difficulty multipliers differ. Score/HUD continuous.
-  // prefers-reduced-motion: reduce is already a no-op here (scene is always static).
+  // SUBWAY (waves 31–40). After Space wave 30 clears, a Spray Can portal flies out, hits the
+  // player, then zaps into Subway. Backdrop stays static HUD3 composite (c192ae3). Alley-style
+  // spawn/attack; swarm difficulty ramps across the 10-wave stretch. Score/HUD continuous.
+  // No victory/loop after wave 40 — existing behaviour keeps spawning later waves.
   subway: {
     enabled: true,
-    startWave: 25,
-    endWave: 30,
+    startWave: 31,
+    endWave: 40,
     groundY: 818,               // platform feet line (from extract report hint)
     zapSeconds: 1.2,
     bannerSeconds: 2.8,
     instruction: 'LEFT AND RIGHT KEYS - PRESS [1] TO FIRE.',
+    // Spray Can portal chase (Spray_Can_portal.png left/center/right) — hits player → subway zap
+    sprayCanPortal: {
+      scale: 0.42,
+      speed: 480,
+      hitRadius: 78,
+      spawnMargin: 200,
+      frameSeconds: 0.09,
+      spinHz: 2.4,              // tilt cycle while flying
+    },
     // Kept for docs / extract tooling; gameplay draw uses subway_full.png static only.
     parallax: {
       enabled: false,
@@ -270,12 +292,19 @@ export const CONFIG = {
       trainBobHz: 0,
       trainDriftPxPerSec: 0,
     },
-    // slightly denser than late alley (spawn/attack logic still matches alley)
+    // base denser than late alley + per-wave ramp across 31–40
     swarm: {
-      countMul: 1.15,
-      maxAlive: 16,
-      spawnIntervalMul: 0.85,
-      speedMul: 1.05,
+      countMul: 1.12,
+      countMulPerWave: 0.035,
+      maxAlive: 15,
+      maxAlivePerWave: 0.5,
+      maxAliveCap: 22,
+      spawnIntervalMul: 0.88,
+      spawnIntervalMulPerWave: -0.018,
+      spawnIntervalMulMin: 0.62,
+      speedMul: 1.04,
+      speedMulPerWave: 0.02,
+      speedMulCap: 1.28,
     },
   },
 

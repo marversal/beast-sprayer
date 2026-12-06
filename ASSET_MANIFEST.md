@@ -110,7 +110,7 @@ Source: `source_assets/raygun_sprite_sheet_clean.png` (1536x1024 RGBA; pixel-ide
 **Decisions and HUD.** (1) The sheet's caption says BEAST #5167; that was a typo. The in-game IDs stay **#5761** (bear) and **#541** (white-horned), configurable in `manifest.json`. (2) The sheet's "RAY GUN Collectable" is implemented as a pickup: at wave 18 the gold gun *Point* sprite spawns near the player (pulse / glow, hint `GRAB THE RAY GUN!`), stays until collected, and picking it up equips the ray gun until REPLAY (config: `CONFIG.rayGun.pickup`). (3) The annotated HUD samples show `WAVE 00`, `SPRAYED: BOTS/DRONES/COPS/DOGS/FENTS/HEROS`, `GOLD:` counters and `PRESS [1] TO SPRAY.`; the live HUD matches (WAVE 00 label, the 6 counters, 2 gold counters, REPLAY, HEALTH). Differences: the live HUD also has the `BOMB:` counter (smart bomb) and, after the ray gun is picked up, the instruction line reads `PRESS [1] TO FIRE RAY GUN.`
 <!-- RAYGUN-END -->
 
-## 7. Space Portal (waves 21–24) - `public/assets/sprites/space/` + space backgrounds
+## 7. Space Portal (waves 21–30) - `public/assets/sprites/space/` + space backgrounds
 
 Source copies live in `source_assets/space_portal/` (from the Project store `internal/space-portal-source/`). Speeder extraction: `python3 tools/extract_speeders.py` → `src/spaceFrames.json` (cube/databot via `tools/extract_space_portal.py`). Engine stays **Vite + HTML5 canvas** (the brief's "Phaser" note is design-only).
 
@@ -171,7 +171,7 @@ Source: `source_assets/subway/Beast_Sprayer_drones.png` (1024×682 RGBA). Layout
 
 View pick in `game.js` `spaceDroneView()`: front when close, side when far, `tq` otherwise. `tq`/`side` art faces left (flip when `face > 0`). Alley waves still use `enemies/drones.png`.
 
-## 10. Subway Portal (waves 25–30) — `Beast_Sprayer_HUD3.jpg`
+## 10. Subway Portal (waves 31–40) — `Beast_Sprayer_HUD3.jpg`
 
 Source: `source_assets/subway/Beast_Sprayer_HUD3.jpg` (1024×576 RGB flat reference). Extraction: `python3 tools/extract_subway.py` → stage-sized 1672×941 layers under `public/assets/backgrounds/`:
 
@@ -186,3 +186,13 @@ Source: `source_assets/subway/Beast_Sprayer_HUD3.jpg` (1024×576 RGB flat refere
 
 JPEG has no alpha; near-black letterbox (luma < 18) keyed transparent. Layers are **best-effort depth-band** splits of a flat plate. **Gameplay draw uses `subway_full.png` only (static)** — scrolling/stacking the depth-band layers ghosted the train over graffiti walls, so parallax scroll, horizontal offsets, tiled duplicates, and train bob are disabled (including under `prefers-reduced-motion`). HUD remains separate functional DOM UI. Gameplay: alley-identical spawn/attack + subway swarm difficulty; continuous HUD/score.
 
+## 11. Portal transition sprites — `public/assets/sprites/portal/`
+
+Sources: `source_assets/portal/Portal_Drone.png`, `Spray_Can_portal.png` (1×3 left|center|right). Extraction: `python3 tools/extract_portal_sprites.py` (real alpha + soft snap; spray can residual black keyed). Metadata: `src/portalFrames.json`.
+
+| File | Use |
+|---|---|
+| `portal_drone_{left,center,right}.png` | Alley wave-20 end chase → hits player → Space zap |
+| `spray_can_portal_{left,center,right}.png` | Space wave-30 end chase → hits player → Subway zap |
+
+Reference still: `source_assets/portal/alley-wave20-reference.jpg` (cube + ENTER SPACE PORTAL banner).

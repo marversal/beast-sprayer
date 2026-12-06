@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import FRAMES from './raygunFrames.json';
 import SPACE_FRAMES from './spaceFrames.json';
 import SPACE_DRONE_FRAMES from './spaceDroneFrames.json';
+import PORTAL_FRAMES from './portalFrames.json';
 
 const base = import.meta.env.BASE_URL || './';
 export const url = (p) => base + p;
@@ -100,6 +101,11 @@ export async function loadAssets() {
       reg('sp:' + ch + '_' + view, `assets/sprites/space/${ch}_${view}.png`);
     }
   }
+  // Portal transition sprites (alley→space drone, space→subway spray can)
+  for (const view of ['left', 'center', 'right']) {
+    reg('portal:drone_' + view, `assets/sprites/portal/portal_drone_${view}.png`);
+    reg('portal:can_' + view, `assets/sprites/portal/spray_can_portal_${view}.png`);
+  }
   await Promise.all(jobs);
 
   for (const k of Object.keys(CONFIG.enemies)) {
@@ -121,5 +127,6 @@ export async function loadAssets() {
   A.frames = FRAMES;
   A.spaceFrames = SPACE_FRAMES;
   A.spaceDroneFrames = SPACE_DRONE_FRAMES;
+  A.portalFrames = PORTAL_FRAMES;
   return A;
 }
