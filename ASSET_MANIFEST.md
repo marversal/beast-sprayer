@@ -188,11 +188,11 @@ JPEG has no alpha; near-black letterbox (luma < 18) keyed transparent. Layers ar
 
 ## 11. Portal transition sprites — `public/assets/sprites/portal/`
 
-Sources: `source_assets/portal/Portal_Drone.png`, `Spray_Can_portal.png` (1×3 left|center|right). Extraction: `python3 tools/extract_portal_sprites.py` (real alpha + soft snap; spray can residual black keyed). Metadata: `src/portalFrames.json`.
+Sources: `source_assets/portal/Portal_Drone.png`, `Winged_Spray_Can_portal.png` (1×3 left-tilt|center|right-tilt). Extraction: `python3 tools/extract_portal_sprites.py` (drone: real alpha + soft snap; winged can: flood-key white pad + sticker-outline halo so it reads clean on dark Space). Metadata: `src/portalFrames.json`. Legacy plain `Spray_Can_portal.png` kept in `source_assets/portal/` for reference only.
 
 | File | Use |
 |---|---|
 | `portal_drone_{left,center,right}.png` | Alley wave-20 end chase → hits player → Space zap |
-| `spray_can_portal_{left,center,right}.png` | Space wave-30 end chase → hits player → Subway zap |
+| `spray_can_portal_{left,center,right}.png` | Winged can — Space wave-30 end chase → hits player → Subway zap |
 
 Reference still: `source_assets/portal/alley-wave20-reference.jpg` (cube + ENTER SPACE PORTAL banner).

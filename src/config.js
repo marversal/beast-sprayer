@@ -274,14 +274,15 @@ export const CONFIG = {
     zapSeconds: 1.2,
     bannerSeconds: 2.8,
     instruction: 'LEFT AND RIGHT KEYS - PRESS [1] TO FIRE.',
-    // Spray Can portal chase (Spray_Can_portal.png left/center/right) — hits player → subway zap
+    // Winged Spray Can portal chase (Winged_Spray_Can_portal.png left|center|right) — hits player → subway zap
     sprayCanPortal: {
-      scale: 0.42,
+      scale: 0.38,              // winged sheet is wider than the plain can
       speed: 480,
-      hitRadius: 78,
-      spawnMargin: 200,
-      frameSeconds: 0.09,
-      spinHz: 2.4,              // tilt cycle while flying
+      hitRadius: 82,
+      spawnMargin: 220,
+      frameSeconds: 0.09,      // unused for view (tilt follows flight direction)
+      bobAmp: 14,               // px vertical wing flap / bob while chasing
+      bobHz: 3.2,
     },
     // Kept for docs / extract tooling; gameplay draw uses subway_full.png static only.
     parallax: {

@@ -1050,22 +1050,18 @@ export class Game {
     this.portalChase = {
       kind: 'can', target: 'subway',
       x, y, t: 0, speed: C.speed, hitRadius: C.hitRadius, scale: C.scale,
-      frameSeconds: C.frameSeconds, spinHz: C.spinHz,
+      frameSeconds: C.frameSeconds,
+      bobAmp: C.bobAmp || 0, bobHz: C.bobHz || 0,
     };
-    this.floatText(this.player.x, this.player.y - 120, 'SPRAY CAN PORTAL!', '#ff2fd6', 1.1);
+    this.floatText(this.player.x, this.player.y - 120, 'WINGED SPRAY CAN!', '#ff2fd6', 1.1);
     sfx.wave();
     return this.portalChase;
   }
 
   portalChaseView(ch) {
-    if (ch.kind === 'can') {
-      // spin/tilt cycle while flying
-      const i = Math.floor(ch.t * (ch.spinHz || 2) * 3) % 3;
-      return ['left', 'center', 'right'][i];
-    }
-    // drone: tilt toward horizontal flight direction; center when mostly vertical
+    // Drone + winged can: tilt toward horizontal flight direction; center when mostly vertical
     const tx = this.player.x - ch.x;
-    const ty = this.playerBodyY() - ch.y;
+    const ty = (this.inSpace ? this.player.y : this.playerBodyY()) - ch.y;
     if (Math.abs(ty) > Math.abs(tx) * 1.25) return 'center';
     return tx < 0 ? 'left' : 'right';
   }
@@ -1101,16 +1097,21 @@ export class Game {
     const h = img.height * sc;
     const ax = (f ? f.ax : img.width / 2) * sc;
     const cy = (f ? f.cy : img.height / 2) * sc;
+    const bob = (ch.kind === 'can' && ch.bobAmp)
+      ? Math.sin(ch.t * Math.PI * 2 * (ch.bobHz || 3)) * ch.bobAmp
+      : 0;
+    const dx = ch.x;
+    const dy = ch.y + bob;
     // soft portal aura
     const gr = 90 + Math.sin(ch.t * 10) * 16;
-    const glow = g.createRadialGradient(ch.x, ch.y, 8, ch.x, ch.y, gr);
+    const glow = g.createRadialGradient(dx, dy, 8, dx, dy, gr);
     glow.addColorStop(0, ch.kind === 'can' ? 'rgba(255,47,214,0.55)' : 'rgba(255,214,60,0.55)');
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow;
-    g.fillRect(ch.x - gr - 10, ch.y - gr - 10, (gr + 10) * 2, (gr + 10) * 2);
+    g.fillRect(dx - gr - 10, dy - gr - 10, (gr + 10) * 2, (gr + 10) * 2);
     g.save();
     g.imageSmoothingEnabled = false;
-    g.translate(ch.x, ch.y);
+    g.translate(dx, dy);
     g.drawImage(img, -ax, -cy, w, h);
     g.restore();
   }

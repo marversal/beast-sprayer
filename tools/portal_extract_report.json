@@ -3,14 +3,8 @@
     {
       "file": "portal_drone_left.png",
       "size": [
-        103,
-        84
-      ],
-      "box_in_cell": [
-        262,
-        146,
-        365,
-        230
+        445,
+        231
       ],
       "corners": [
         0,
@@ -18,19 +12,21 @@
         0,
         0
       ],
-      "transparent_frac": 0.299
+      "transparent_frac": 0.378,
+      "anchors": {
+        "w": 445,
+        "h": 231,
+        "ax": 221.7,
+        "fy": 228.0,
+        "cy": 98.5
+      },
+      "meta_key": "portal_drone_left"
     },
     {
       "file": "portal_drone_center.png",
       "size": [
-        145,
-        149
-      ],
-      "box_in_cell": [
-        183,
-        97,
-        328,
-        246
+        409,
+        214
       ],
       "corners": [
         0,
@@ -38,19 +34,21 @@
         0,
         0
       ],
-      "transparent_frac": 0.662
+      "transparent_frac": 0.323,
+      "anchors": {
+        "w": 409,
+        "h": 214,
+        "ax": 202.6,
+        "fy": 210.0,
+        "cy": 92.9
+      },
+      "meta_key": "portal_drone_center"
     },
     {
       "file": "portal_drone_right.png",
       "size": [
-        184,
-        73
-      ],
-      "box_in_cell": [
-        19,
-        63,
-        203,
-        136
+        439,
+        231
       ],
       "corners": [
         0,
@@ -58,21 +56,23 @@
         0,
         0
       ],
-      "transparent_frac": 0.394
+      "transparent_frac": 0.37,
+      "anchors": {
+        "w": 439,
+        "h": 231,
+        "ax": 217.3,
+        "fy": 228.0,
+        "cy": 98.8
+      },
+      "meta_key": "portal_drone_right"
     }
   ],
   "spray_can": [
     {
       "file": "spray_can_portal_left.png",
       "size": [
-        281,
-        305
-      ],
-      "box_in_cell": [
-        207,
-        76,
-        488,
-        381
+        312,
+        295
       ],
       "corners": [
         0,
@@ -80,19 +80,22 @@
         0,
         0
       ],
-      "transparent_frac": 0.478
+      "transparent_frac": 0.47,
+      "anchors": {
+        "w": 312,
+        "h": 295,
+        "ax": 164.4,
+        "fy": 287.0,
+        "cy": 137.4
+      },
+      "meta_key": "spray_can_portal_left",
+      "source": "Winged_Spray_Can_portal.png"
     },
     {
       "file": "spray_can_portal_center.png",
       "size": [
-        178,
-        253
-      ],
-      "box_in_cell": [
-        209,
-        130,
-        387,
-        383
+        337,
+        307
       ],
       "corners": [
         0,
@@ -100,19 +103,22 @@
         0,
         0
       ],
-      "transparent_frac": 0.133
+      "transparent_frac": 0.449,
+      "anchors": {
+        "w": 337,
+        "h": 307,
+        "ax": 170.2,
+        "fy": 300.0,
+        "cy": 146.6
+      },
+      "meta_key": "spray_can_portal_center",
+      "source": "Winged_Spray_Can_portal.png"
     },
     {
       "file": "spray_can_portal_right.png",
       "size": [
-        270,
-        282
-      ],
-      "box_in_cell": [
-        124,
-        96,
-        394,
-        378
+        333,
+        294
       ],
       "corners": [
         0,
@@ -120,51 +126,61 @@
         0,
         0
       ],
-      "transparent_frac": 0.47
+      "transparent_frac": 0.502,
+      "anchors": {
+        "w": 333,
+        "h": 294,
+        "ax": 168.7,
+        "fy": 287.0,
+        "cy": 137.5
+      },
+      "meta_key": "spray_can_portal_right",
+      "source": "Winged_Spray_Can_portal.png"
     }
   ],
+  "spray_can_source": "Winged_Spray_Can_portal.png",
   "frames": {
     "portal_drone_left": {
-      "w": 103,
-      "h": 84,
-      "ax": 51.3,
-      "fy": 81.0,
-      "cy": 38.5
+      "w": 445,
+      "h": 231,
+      "ax": 221.7,
+      "fy": 228.0,
+      "cy": 98.5
     },
     "portal_drone_center": {
-      "w": 145,
-      "h": 149,
-      "ax": 71.4,
-      "fy": 146.0,
-      "cy": 67.7
+      "w": 409,
+      "h": 214,
+      "ax": 202.6,
+      "fy": 210.0,
+      "cy": 92.9
     },
     "portal_drone_right": {
-      "w": 184,
-      "h": 73,
-      "ax": 84.4,
-      "fy": 70.0,
-      "cy": 35.4
+      "w": 439,
+      "h": 231,
+      "ax": 217.3,
+      "fy": 228.0,
+      "cy": 98.8
     },
     "spray_can_portal_left": {
-      "w": 281,
-      "h": 305,
-      "ax": 136.0,
-      "fy": 302.0,
-      "cy": 158.6
+      "w": 312,
+      "h": 295,
+      "ax": 164.4,
+      "fy": 287.0,
+      "cy": 137.4
     },
     "spray_can_portal_center": {
-      "w": 178,
-      "h": 253,
-      "ax": 89.1,
-      "fy": 250.0,
-      "cy": 129.3
+      "w": 337,
+      "h": 307,
+      "ax": 170.2,
+      "fy": 300.0,
+      "cy": 146.6
     },
     "spray_can_portal_right": {
-      "w": 270,
-      "h": 282,
-      "ax": 138.5,
-      "fy": 279.0,
-      "cy": 149.3
+      "w": 333,
+      "h": 294,
+      "ax": 168.7,
+      "fy": 287.0,
+      "cy": 137.5
     }
   }
 }

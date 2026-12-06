@@ -62,7 +62,7 @@ Or import manually at <https://vercel.com/new/import?s=https://github.com/marver
 - Waves: each wave has more enemies, faster spawns and faster walkers; new enemy types unlock (wave 2 dogs, wave 3 bots + drones, wave 4 cops).
 - **Wave map (locked)**: **City Alley 1–20** → **Space Portal 21–30** → **Subway Portal 31–40**. Score / SPRAYED / GOLD / BOMB / lives / health stay continuous across worlds. DOM HUD stays on top of the canvas (HUD art is not baked into the parallax). No dedicated victory/loop after wave 40 — waves keep going with the existing endless post-map behaviour.
 - **Space Portal (waves 21–30)**: at **wave 20** the green-cube **"ENTER SPACE PORTAL"** prompt floats near you. After wave 20 ends (or you grab the cube), a **Portal Drone** (`Portal_Drone.png` left/center/right tilt frames) flies in, hits you, and zaps into Space. Waves **21–30** are free-flight space: parallax, **Beast Speeders** + gold blaster, **drone-only swarms** (heavy + scout from `Beast_Sprayer_drones.png`; scout keeps stun laser). Swarm counts/speed/spawn rate ramp across the longer Space stretch. Debug: `?startWave=20`, `?startWave=21`, `?startWave=30`, `__beast.spawnPortalCube()`, `__beast.spawnPortalDroneChase()`, `__beast.forceSpace()`, `__beast.spawnDataDrone()`.
-- **Subway Portal (waves 31–40)**: after Space wave **30** clears, a **Spray Can portal** (`Spray_Can_portal.png` tilt frames) flies out, hits you, and zaps into Subway. **Static** HUD3 station backdrop (no parallax scroll). Enemies spawn/attack like City Alley; `CONFIG.subway.swarm` ramps count/speed/spawn/maxAlive across the 10 Subway waves. Ray gun / smart bomb / reduced-motion behaviour unchanged. Debug: `?startWave=31`, `?startWave=40`, `__beast.spawnSprayCanPortalChase()`, `__beast.forceSubway()`.
+- **Subway Portal (waves 31–40)**: after Space wave **30** clears, a **Winged Spray Can portal** (`Winged_Spray_Can_portal.png` left/center/right tilt frames) flies out, hits you, and zaps into Subway. **Static** HUD3 station backdrop (no parallax scroll). Enemies spawn/attack like City Alley; `CONFIG.subway.swarm` ramps count/speed/spawn/maxAlive across the 10 Subway waves. Ray gun / smart bomb / reduced-motion behaviour unchanged. Debug: `?startWave=31`, `?startWave=40`, `__beast.spawnSprayCanPortalChase()`, `__beast.forceSubway()`.
 
 ### Points
 
@@ -124,7 +124,7 @@ Debug: `?startWave=20` (alley + cube), `?startWave=21` / `?startWave=30` (space)
 
 ### Subway Portal settings and debug hook
 
-`CONFIG.subway` in `src/config.js`: `startWave` / `endWave` (31–40), `groundY`, `sprayCanPortal` chase, `parallax.enabled: false` (static `subway_full.png`), swarm base + per-wave ramp (`countMul*`, `speedMul*`, `spawnIntervalMul*`, `maxAlive*`). Spawn/attack matches alley; subway only changes swarm difficulty.
+`CONFIG.subway` in `src/config.js`: `startWave` / `endWave` (31–40), `groundY`, `sprayCanPortal` chase (winged can; tilt-by-direction + bob), `parallax.enabled: false` (static `subway_full.png`), swarm base + per-wave ramp (`countMul*`, `speedMul*`, `spawnIntervalMul*`, `maxAlive*`). Spawn/attack matches alley; subway only changes swarm difficulty.
 
 Debug: `?startWave=31` / `?startWave=40` (subway platform + ray gun). Console: `__beast.spawnSprayCanPortalChase()`, `__beast.enterSubway()`, `__beast.forceSubway()`.
 
