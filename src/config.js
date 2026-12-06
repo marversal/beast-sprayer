@@ -165,7 +165,7 @@ export const CONFIG = {
     flashAlpha: 0.85,
   },
 
-  // SPACE PORTAL (waves 21–30). Wave 20 (alley) shows the green-cube "ENTER SPACE PORTAL" prompt;
+  // SPACE / DRONE PORTAL (waves 21–30). Wave 20 (alley) shows the green-cube "DRONE PORTAL" prompt;
   // after wave 20 / cube pickup, a Portal Drone flies in, hits the player, then zaps into Space.
   // Space drones: heavy combat + agile scout from Beast_Sprayer_drones.png (scout keeps stun laser).
   spacePortal: {
@@ -179,7 +179,7 @@ export const CONFIG = {
       frameSeconds: 0.12,
       spawnOffset: [160, 260],
       pickupRadius: 110,
-      hint: 'ENTER SPACE PORTAL',
+      hint: 'DRONE PORTAL',
       bobAmp: 14,
     },
     // Portal Drone chase (Portal_Drone.png left/center/right) — hits player → space zap
@@ -276,13 +276,13 @@ export const CONFIG = {
     instruction: 'LEFT AND RIGHT KEYS - PRESS [1] TO FIRE.',
     // Winged Spray Can portal chase (Winged_Spray_Can_portal.png left|center|right) — hits player → subway zap
     sprayCanPortal: {
-      scale: 0.38,              // winged sheet is wider than the plain can
-      speed: 480,
-      hitRadius: 82,
-      spawnMargin: 220,
+      scale: 0.76,              // ~2× prior 0.38; on-screen size comparable to Portal Drone
+      speed: 460,               // slightly slower so the bigger sprite still reads before contact
+      hitRadius: 110,           // body-overlap feel (not wingtip); keeps hit timing sensible
+      spawnMargin: 320,         // keep wings off-screen at spawn
       frameSeconds: 0.09,      // unused for view (tilt follows flight direction)
-      bobAmp: 14,               // px vertical wing flap / bob while chasing
-      bobHz: 3.2,
+      bobAmp: 18,               // px vertical wing flap / bob while chasing
+      bobHz: 3.0,
     },
     // Kept for docs / extract tooling; gameplay draw uses subway_full.png static only.
     parallax: {

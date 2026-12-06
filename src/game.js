@@ -490,7 +490,7 @@ export class Game {
         SP.enabled && !this.portalEntered && !this.inSpace && !this.inSubway
         && this.wave === SP.cubeWave && this.cubeSpawnedWave === this.wave
       ) {
-        // Alley wave 20 cleared after ENTER SPACE PORTAL prompt → Portal Drone chase
+        // Alley wave 20 cleared after DRONE PORTAL prompt → Portal Drone chase
         this.spawnPortalDroneChase();
       } else if (
         SW.enabled && this.inSpace && !this.subwayEntered
@@ -511,7 +511,7 @@ export class Game {
           this.waveDelay = Wv.betweenWaves;
           this.banner = 2.0;
           sfx.wave();
-          // alley wave 20: green cube "ENTER SPACE PORTAL" prompt
+          // alley wave 20: green cube "DRONE PORTAL" prompt
           if (SP.enabled && !this.portalEntered && this.wave === SP.cubeWave) {
             this.spawnPortalCube();
           }
@@ -1018,7 +1018,7 @@ export class Game {
     };
     this.pickups.push(pk);
     this.cubeSpawnedWave = this.wave;
-    this.floatText(pk.x, gy - 220, 'SPACE PORTAL!', '#7cff2b', 1.15);
+    // Cube already draws CONFIG.spacePortal.cube.hint ("DRONE PORTAL") — no second float banner.
     sfx.wave();
     return pk;
   }
@@ -1036,7 +1036,7 @@ export class Game {
       frameSeconds: D.frameSeconds,
     };
     this.pickups = this.pickups.filter((pk) => pk.kind !== 'portal_cube');
-    this.floatText(this.player.x, this.groundY() - 240, 'PORTAL DRONE!', '#ffe14a', 1.1);
+    // Single banner: zap / arrival draw "DRONE PORTAL" — no overlapping chase float.
     sfx.wave();
     return this.portalChase;
   }
@@ -1053,7 +1053,8 @@ export class Game {
       frameSeconds: C.frameSeconds,
       bobAmp: C.bobAmp || 0, bobHz: C.bobHz || 0,
     };
-    this.floatText(this.player.x, this.player.y - 120, 'WINGED SPRAY CAN!', '#ff2fd6', 1.1);
+    this.texts = [];
+    this.floatText(this.player.x, this.player.y - 120, 'SUBWAY PORTAL', '#ff2fd6', 1.1);
     sfx.wave();
     return this.portalChase;
   }
@@ -1119,6 +1120,7 @@ export class Game {
   beginPortalZap() {
     if (this.portalEntered || this.portalZap > 0) return;
     this.portalChase = null;
+    this.texts = []; // avoid floatText overlapping the DRONE PORTAL zap title
     this.zapKind = 'space';
     this.portalZap = CONFIG.spacePortal.zapSeconds;
     this.enemies = [];
@@ -1140,6 +1142,7 @@ export class Game {
   beginSubwayZap() {
     if (this.subwayEntered || this.portalZap > 0) return;
     this.portalChase = null;
+    this.texts = []; // avoid floatText overlapping the SUBWAY PORTAL zap title
     this.zapKind = 'subway';
     this.portalZap = CONFIG.subway.zapSeconds;
     this.enemies = [];
@@ -1382,7 +1385,7 @@ export class Game {
     const subway = this.zapKind === 'subway';
     const dur = subway ? CONFIG.subway.zapSeconds : CONFIG.spacePortal.zapSeconds;
     const t = 1 - this.portalZap / dur;
-    const title = subway ? 'SUBWAY PORTAL' : 'SPACE PORTAL';
+    const title = subway ? 'SUBWAY PORTAL' : 'DRONE PORTAL';
     const fill = subway ? '#ff2fd6' : '#7cff2b';
     const wash = subway ? '#ff9ad8' : '#e4ff7a';
     g.save();
@@ -1417,9 +1420,9 @@ export class Game {
     g.lineWidth = 14;
     g.lineJoin = 'round';
     g.strokeStyle = '#001030';
-    g.strokeText('SPACE PORTAL', W / 2, 300);
+    g.strokeText('DRONE PORTAL', W / 2, 300);
     g.fillStyle = Math.floor(this.time * 8) % 2 ? '#7cff2b' : '#29d6ff';
-    g.fillText('SPACE PORTAL', W / 2, 300);
+    g.fillText('DRONE PORTAL', W / 2, 300);
     g.font = '700 34px "Chakra Petch", sans-serif';
     g.lineWidth = 7;
     g.strokeStyle = '#08001a';
@@ -1717,7 +1720,7 @@ export class Game {
     g.fillRect(pk.x - gr - 10, y - h / 2 - gr - 10, (gr + 10) * 2, (gr + 10) * 2);
     g.imageSmoothingEnabled = false;
     g.drawImage(img, pk.x - w / 2, y - h, w, h);
-    this.drawBombHint(g, pk, y - h, w, C.hint + '!', '#7cff2b');
+    this.drawBombHint(g, pk, y - h, w, C.hint, '#7cff2b');
   }
 
   /** pulsing label + bobbing arrow so the pickup is impossible to miss */

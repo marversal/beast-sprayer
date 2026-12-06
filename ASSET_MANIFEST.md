@@ -195,4 +195,4 @@ Sources: `source_assets/portal/Portal_Drone.png`, `Winged_Spray_Can_portal.png` 
 | `portal_drone_{left,center,right}.png` | Alley wave-20 end chase → hits player → Space zap |
 | `spray_can_portal_{left,center,right}.png` | Winged can — Space wave-30 end chase → hits player → Subway zap |
 
-Reference still: `source_assets/portal/alley-wave20-reference.jpg` (cube + ENTER SPACE PORTAL banner).
+Reference still: `source_assets/portal/alley-wave20-reference.jpg` (cube + DRONE PORTAL banner in-game).
